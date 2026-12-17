@@ -45,13 +45,22 @@ jobs:
           lake env lean AuditAxioms.lean > ../audit_axioms.log
           cat ../audit_axioms.log
           python3 - <<'PY'
+          import re
+          ALLOWED = {"propext", "Quot.sound"}
           with open("../audit_axioms.log", "r", encoding="utf-8") as fh:
-              txt = fh.read()
-          for bad in ("sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler", "Classical.choice"):
-              assert bad not in txt, f"Forbidden axiom detected: {bad}"
+              lines = [ln.strip() for ln in fh if ln.strip()]
+          assert len(lines) == 28, f"Expected 28 audited declarations, got {len(lines)}"
+          for ln in lines:
+              if "does not depend on any axioms" in ln:
+                  continue
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", ln)
+              assert m is not None, f"Unexpected audit output line: {ln}"
+              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              disallowed = axioms - ALLOWED
+              assert not disallowed, f"Disallowed axiom(s) {disallowed} in: {ln}"
           with open("HadamardCoreTN.lean", "r", encoding="utf-8") as fh:
               src = fh.read()
           for bad in ("sorry", "admit", "native_decide"):
               assert bad not in src, f"Forbidden tactic/token in Lean source: {bad}"
-          print("LEAN_AUDIT_PASS")
+          print("LEAN_AUDIT_PASS: 28/28 declarations within {propext, Quot.sound}")
           PY
