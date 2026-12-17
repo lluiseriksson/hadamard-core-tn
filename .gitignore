@@ -1,0 +1,7 @@
+lean/.lake/
+__pycache__/
+.pytest_cache/
+paper/*.aux
+paper/*.log
+paper/*.out
+audit_axioms.log

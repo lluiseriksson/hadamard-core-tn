@@ -1,0 +1,675 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\TN}{\mathrm{TN}}
+\newcommand{\TP}{\mathrm{TP}}
+\newcommand{\InTN}{\mathrm{InTN}}
+\newcommand{\CTN}{\mathcal{C}\mathrm{TN}}
+\newcommand{\per}{\operatorname{per}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\adj}{\operatorname{adj}}
+
+\title{Resolution of the Crans-Fallat-Johnson Conjecture and All-Dimension Structure of the Hadamard Core of Totally Nonnegative Matrices}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A real $m \times n$ matrix $A$ belongs to the Hadamard core $\CTN_{m,n}$ of the totally nonnegative matrices $\TN_{m,n}$ if the entrywise product $A \circ B$ is totally nonnegative for every $B \in \TN_{m,n}$. Introduced by Crans, Fallat, and Johnson (\emph{Linear Algebra Appl.} 328, 2001), $\CTN_{m,n}$ was completely characterized for $\min\{m,n\} \le 3$, while the $4 \times 4$ case was left open as Conjecture 6.1, predicting that membership in $\CTN_4$ is governed by a finite set of six $(0,1)$-test matrices $V_1,\dots,V_6$ and their transposes. We establish four interlocking results resolving Conjecture 6.1 and uncovering the all-dimension structure of Hadamard closure for totally nonnegative matrices. First, we prove Conjecture 6.1 unconditionally and characterize $\CTN_{m,n}$ for all $\min\{m,n\} \le 4$: expanding $\det(A \circ B_4(l,u))$ over the Loewner-Cryer bidiagonal factorization of $B \in \TP_4$ produces $170$ monomials in $42$ normalized permutation-multiplicity classes, of which $39$ admit explicit positive-integer conic decompositions over the $22$ distinct permutation-support classes of $(0,1)$-$\TN_4$ matrices and the remaining $3$ satisfy exact algebraic identities proving unconditional nonnegativity on $\TN_4$. Moreover, we sharpen the conjectured $12$-matrix test set to an exact $8$-matrix family $\mathcal{V}_8 = \{V_1, V_3, V_5, V_6, V_1^T, V_3^T, V_5^T, V_6^T\}$, prove that $V_2$ and $V_4$ are redundant via exact determinantal identities, and construct four explicit integer witnesses proving that every $(0,1)$-$\TN_4$ test set for $\CTN_4$ has cardinality at least $8$. Second, for all $m,n \ge 1$, we classify all $(0,1)$-$\TN_{m,n}$ matrices by a single forbidden $3 \times 3$ submatrix $T_3$ and prove that every minor of every $(0,1)$-$\TN_{m,n}$ matrix lies in $\{0,1\}$. Third, for all $m,n \ge 1$, we establish an exact Spectral Parity Law for single-corner-block perturbations $B_{a,b}(s) = J_n - (1-s)\mathbf{1}_{\{1,\dots,a\}}\mathbf{1}_{\{b+1,\dots,n\}}^T$ of invertible $A \in \InTN_n$: the Sylvester perturbation operator $X$ satisfies $(-1)^{b-a-1} S_{n-b} X S_{n-b} \in \TN_{n-b}$ with upper-left Ferrers support, yielding unconditional monotonicity on all of $\TN_n$ for even $b-a$, a sharp Perron-Frobenius bound $\rho(X) \le 1$ for odd $b-a$, and a complete $(0,1)$-test characterization of the rank-two Hadamard core $\mathcal{C}^{(2)}\TN_{m,n}$ on $\TP_{m,n}$ for all $m,n \ge 1$. Fourth, for the Gaussian (Polya) kernels $G_n(q) = (q^{(i-j)^2})$, we determine the exact critical thresholds $q_3^* = \sqrt{(\sqrt{5}-1)/2} \approx 0.7861513778$ and $q_4^* \approx 0.6823278038$ (unique real root of $q^3+q-1=0$), and prove via Gallai potential scaling and Gershgorin dominance a universal all-dimension sufficiency threshold $\theta_3(0,q) = 1 + 2\sum_{m=1}^{\infty} q^{m^2} \le 2$ ($0 \le q \le q_{\mathrm{dom}} \approx 0.4559331317$). All finite algebraic identities, conic decompositions, irredundancy witnesses, and rational enclosures are independently verified in zero-float exact arithmetic and pure-Init Lean 4.36.0.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+A real $m \times n$ matrix $A = (a_{ij})$ is \emph{totally nonnegative} (written $A \in \TN_{m,n}$, or $\TN_n$ when $m=n$) if every minor $\det A[I,J]$ of every order $k \in \{1,\dots,\min\{m,n\}\}$ is nonnegative, and \emph{strictly totally positive} ($A \in \TP_{m,n}$) if every minor is strictly positive. We denote by $\InTN_n$ the class of invertible matrices in $\TN_n$. While $\TN_n$ is closed under ordinary matrix multiplication by the Cauchy-Binet formula, it is not closed under the entrywise (Hadamard) product $A \circ B = (a_{ij} b_{ij})$ once $\min\{m,n\} \ge 3$.
+
+To measure the maximal robust core of entrywise closure, Crans, Fallat, and Johnson \cite{CFJ2001} introduced the \emph{Hadamard core} of the totally nonnegative matrices:
+\[
+  \CTN_{m,n} := \{ A \in \TN_{m,n} : A \circ B \in \TN_{m,n} \text{ for all } B \in \TN_{m,n} \}.
+\]
+In \cite{CFJ2001}, they completely characterized $\CTN_{m,n}$ for $\min\{m,n\} \le 3$: trivially $\CTN_{m,n} = \TN_{m,n}$ for $\min\{m,n\} \le 2$, while for $\min\{m,n\} = 3$ a matrix $A \in \TN_{m,n}$ lies in $\CTN_{m,n}$ if and only if every $3 \times 3$ submatrix $A[I,J]$ satisfies $A[I,J] \circ W_3 \in \TN_3$ and $A[I,J] \circ W_3^T \in \TN_3$, where
+\[
+  W_3 := \begin{pmatrix} 1 & 1 & 0 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{pmatrix}.
+\]
+For $4 \times 4$ matrices, Crans, Fallat, and Johnson \cite[Section 6]{CFJ2001} formulated the following central open problem:
+
+\medskip
+\noindent\textbf{Conjecture 6.1 (Crans, Fallat, and Johnson \cite{CFJ2001}).}
+\emph{Let $A$ be a $4 \times 4$ totally nonnegative matrix. Then $A$ is in the Hadamard core $\CTN_4$ if and only if $A \circ V_i$ and $A \circ V_i^T$ are totally nonnegative matrices, for $i = 1, 2, \dots, 6$.}
+\medskip
+
+Subsequent literature has underscored the difficulty of this problem. Dwelle \cite{Dwelle2007} obtained partial results on Hadamard closure (including matrices with a zero entry on the tridiagonal part) and variation-diminishing properties. Fallat and Johnson \cite{FJ2011} surveyed the theory of bidiagonal factorizations, zero-shadow patterns, and Hadamard operations on $\TN$ matrices. Later, Fallat, Johnson, and Sokal \cite{FJS2017,FJS2021} investigated total positivity of sums, Hadamard products, and Hadamard powers $A^{\circ t}$, establishing critical exponents and sharp counterexamples, while Belton, Guillot, Khare, and Putinar \cite{BGKP2020,BGKP2023} studied entrywise preservers of total positivity and Polya frequency kernels, including the Gaussian (Polya) matrix family $G_n(q) = (q^{(i-j)^2})$ already highlighted as a benchmark in \cite{CFJ2001}. Yet Conjecture 6.1 remained open for twenty-five years, and no all-dimension characterization of even a nontrivial infinite-rank-bounded slice of $\CTN_{m,n}$ was known.
+
+\subsection{Statement of Main Theorems}
+
+Define the six canonical $4 \times 4$ $(0,1)$-matrices in $\TN_4$:
+\begin{align*}
+  V_1 &= \begin{pmatrix} 1&1&0&0 \\ 1&1&1&0 \\ 1&1&1&1 \\ 1&1&1&1 \end{pmatrix}, &
+  V_2 &= \begin{pmatrix} 1&1&0&0 \\ 1&1&1&1 \\ 1&1&1&1 \\ 1&1&1&1 \end{pmatrix}, &
+  V_3 &= \begin{pmatrix} 1&1&0&0 \\ 1&1&1&1 \\ 1&1&1&1 \\ 0&0&1&1 \end{pmatrix}, \\
+  V_4 &= \begin{pmatrix} 1&1&1&0 \\ 1&1&1&0 \\ 1&1&1&1 \\ 1&1&1&1 \end{pmatrix}, &
+  V_5 &= \begin{pmatrix} 1&1&1&0 \\ 1&1&1&1 \\ 1&1&1&1 \\ 1&1&1&1 \end{pmatrix}, &
+  V_6 &= \begin{pmatrix} 1&1&1&1 \\ 1&1&1&1 \\ 0&0&1&1 \\ 0&0&1&1 \end{pmatrix},
+\end{align*}
+and define the $8$-matrix family $\mathcal{V}_8 := \{V_1, V_3, V_5, V_6, V_1^T, V_3^T, V_5^T, V_6^T\}$.
+
+\begin{theorem}[Resolution of Conjecture 6.1 and Minimum-Cardinality Characterization for $\min\{m,n\} \le 4$]\label{thm:main1}
+Let $A \in \TN_4$. The following statements are equivalent:
+\begin{enumerate}
+  \item[(a)] $A \in \CTN_4$;
+  \item[(b)] $A \circ V \in \TN_4$ for every $(0,1)$-matrix $V \in \TN_4$;
+  \item[(c)] $A \circ V_i \in \TN_4$ and $A \circ V_i^T \in \TN_4$ for all $i \in \{1, 2, 3, 4, 5, 6\}$;
+  \item[(d)] $A \circ U \in \TN_4$ for all $U \in \mathcal{V}_8 = \{V_1, V_3, V_5, V_6, V_1^T, V_3^T, V_5^T, V_6^T\}$.
+\end{enumerate}
+In particular, $V_2, V_2^T, V_4, V_4^T$ are strictly redundant once $\mathcal{V}_8$ is tested. Conversely, every subset $\mathcal{T} \subseteq \{0,1\}^{4 \times 4} \cap \TN_4$ such that $(A \in \CTN_4 \Leftrightarrow \forall V \in \mathcal{T},\; A \circ V \in \TN_4)$ satisfies $|\mathcal{T}| \ge 8$, so $\mathcal{V}_8$ achieves the exact global minimum cardinality among all $(0,1)$-$\TN_4$ test sets. More generally, for any $m,n \ge 1$ with $\min\{m,n\} \le 4$, a matrix $A \in \TN_{m,n}$ belongs to $\CTN_{m,n}$ if and only if every $\min\{m,n\} \times \min\{m,n\}$ submatrix of $A$ satisfies the corresponding criterion (trivially for $\min\{m,n\} \le 2$, via $\{W_3, W_3^T\}$ for $\min\{m,n\} = 3$, and via $\mathcal{V}_8$ for $\min\{m,n\} = 4$).
+\end{theorem}
+
+\begin{remark}[Relation to the original labeling in Conjecture 6.1]
+Because Theorem~\ref{thm:main1} proves both full $(0,1)$-$\TN_4$ sufficiency (b) and exact reduction to $\mathcal{V}_8$ (d), it resolves Conjecture 6.1 of \cite{CFJ2001} unconditionally for every $6$-pair $(0,1)$-$\TN_4$ test family containing $\mathcal{V}_8$, and simultaneously shows that $4$ transpose pairs ($8$ matrices) are both necessary and sufficient.
+\end{remark}
+
+Our proof of Theorem~\ref{thm:main1} relies on an exact combinatorial description of $(0,1)$-$\TN$ matrices, which we establish in full generality for all dimensions.
+
+\begin{theorem}[All-Dimension Classification and Total Unimodularity of $(0,1)$-$\TN$ Matrices]\label{thm:main2}
+Let $n \ge 1$ and let $V \in \{0,1\}^{n \times n}$ satisfy $\per(V) > 0$. Then $V \in \TN_n$ if and only if:
+\begin{enumerate}
+  \item[(i)] $V$ is a main-diagonal Ferrers-band matrix, meaning there exist nondecreasing sequences $1 \le L_1 \le \dots \le L_n \le n$ and $1 \le R_1 \le \dots \le R_n \le n$ with $L_i \le i \le R_i$ such that $V_{ij} = 1 \Leftrightarrow L_i \le j \le R_i$; and
+  \item[(ii)] $V$ contains no $3 \times 3$ submatrix equal to
+  \[
+    T_3 := \begin{pmatrix} 1 & 1 & 0 \\ 1 & 1 & 1 \\ 0 & 1 & 1 \end{pmatrix}.
+  \]
+\end{enumerate}
+Moreover, for arbitrary $m,n \ge 1$, every minor of every matrix $V \in \{0,1\}^{m \times n} \cap \TN_{m,n}$ belongs to $\{0,1\}$.
+\end{theorem}
+
+Next, we turn to the all-dimension Hadamard closure problem. For $m,n \ge 1$, define the \emph{rank-two Hadamard core}
+\[
+  \mathcal{C}^{(2)}\TN_{m,n} := \{ A \in \TN_{m,n} : A \circ B \in \TN_{m,n} \text{ for all } B \in \TN_{m,n} \text{ with } \rank(B) \le 2 \}.
+\]
+For $1 \le a \le m-1$, $1 \le b \le n-1$, and $s \in [0,1]$, define the single-corner-block rank-two matrices
+\begin{align*}
+  B_{a,b}^{\mathrm{NE}}(s) &:= J_{m,n} - (1-s)\mathbf{1}_{\{1,\dots,a\}}\mathbf{1}_{\{b+1,\dots,n\}}^T, &
+  V_{a,b}^{\mathrm{NE}} &:= B_{a,b}^{\mathrm{NE}}(0), \\
+  B_{a,b}^{\mathrm{SW}}(s) &:= J_{m,n} - (1-s)\mathbf{1}_{\{a+1,\dots,m\}}\mathbf{1}_{\{1,\dots,b\}}^T, &
+  V_{a,b}^{\mathrm{SW}} &:= B_{a,b}^{\mathrm{SW}}(0),
+\end{align*}
+where $J_{m,n}$ is the $m \times n$ all-ones matrix. For square matrices ($m = n$) with $1 \le a \le b < n$, write $B_{a,b}(s) := B_{a,b}^{\mathrm{NE}}(s)$ and $V_{a,b} := V_{a,b}^{\mathrm{NE}}$. Let $S_k := \diag(1, -1, 1, \dots, (-1)^{k-1})$ and let $J_k$ denote the $k \times k$ reversal (anti-identity) matrix.
+
+\begin{theorem}[All-Dimension Spectral Parity Law and Rank-Two Hadamard Core]\label{thm:main3}
+Let $n \ge 2$ and $1 \le a \le b < n$.
+\begin{enumerate}
+  \item[(a)] \textbf{Spectral Parity Law.} Let $A = L D U \in \InTN_n$ be the unique unit-triangular $LDU$ factorization of an invertible totally nonnegative matrix, partitioned into contiguous blocks of sizes $(a, b-a, n-b)$. Then for all $s \in \mathbb{R}$,
+  \[
+    \det\big(A \circ B_{a,b}(s)\big) = \det(A)\det\big(I_{n-b} - (1-s) X\big),
+  \]
+  where $X \in \mathbb{R}^{(n-b)\times(n-b)}$ is similar to $D_3^{-1} F_1 D_1 F_2$ with $F_1 := (L^{-1})_{31} L_{11}$ and $F_2 := U_{13} U_{33}^{-1}$. The sign-reversed factors satisfy
+  \[
+    \widetilde{F}_1 := (-1)^{b-a-1} S_{n-b} F_1 J_a \in \TN_{(n-b)\times a}, \qquad
+    \widetilde{F}_2 := J_a F_2 S_{n-b} \in \TN_{a \times (n-b)}
+  \]
+  (both strictly totally positive whenever $A \in \TP_n$). Consequently,
+  \[
+    Y := (-1)^{b-a-1} S_{n-b} X S_{n-b} = D_3^{-1} \widetilde{F}_1 (J_a D_1 J_a) \widetilde{F}_2 \in \TN_{n-b}
+  \]
+  has upper-left Ferrers support, and every nonzero eigenvalue of $X$ is real with sign $(-1)^{b-a-1}$.
+  \item[(b)] \textbf{Parity Dichotomy.}
+  \begin{itemize}
+    \item If $b - a$ is \emph{even}, then for every $A \in \TN_n$ (singular or invertible), every coefficient of $(1-s)^r$ in $\det(A \circ B_{a,b}(s))$ is nonnegative; in particular $\det(A \circ B_{a,b}(s)) \ge \det(A) \ge 0$ for all $s \in [0,1]$.
+    \item If $b - a$ is \emph{odd} and $A \in \InTN_n$, then $A \circ V_{a,b} \in \TN_n$ implies $\rho(X) \le 1$, and hence $0 \le \det(A \circ V_{a,b}) \le \det(A \circ B_{a,b}(s)) \le \det(A)$ for all $s \in [0,1]$.
+  \end{itemize}
+  \item[(c)] \textbf{All-Dimension Rank-Two Hadamard Core Characterization on $\TP_{m,n}$.} For arbitrary $m,n \ge 1$ and every $A \in \TP_{m,n}$,
+  \[
+    A \in \mathcal{C}^{(2)}\TN_{m,n}
+    \iff A \circ V_{a,b}^{\mathrm{NE}} \in \TN_{m,n} \text{ and } A \circ V_{a,b}^{\mathrm{SW}} \in \TN_{m,n}
+    \quad \forall\, 1 \le a \le m-1,\; 1 \le b \le n-1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Finally, we apply Theorem~\ref{thm:main1} and a new all-dimension diagonal-scaling argument to the Gaussian (Polya) matrix family $G_n(q) := (q^{(i-j)^2})_{i,j=1}^n$ ($q \in [0,1]$).
+
+\begin{theorem}[Gaussian Kernels in $\CTN_n$: Exact Thresholds and Universal All-Dimension Bound]\label{thm:main4}
+For $n \ge 1$ and $q \in [0,1]$, let $G_n(q) := (q^{(i-j)^2})_{i,j=1}^n \in \TN_n$, and define $q_n^* := \sup\{q \in [0,1] : G_n(q) \in \CTN_n\}$.
+\begin{enumerate}
+  \item[(a)] For $n = 3$, $G_3(q) \in \CTN_3$ if and only if $0 \le q \le q_3^*$, where $q_3^* = \sqrt{(\sqrt{5}-1)/2} \approx 0.7861513778$ is the unique positive root of $q^4 + q^2 - 1 = 0$, attained sharply at $W_3$ and $W_3^T$.
+  \item[(b)] For $n = 4$, $G_4(q) \in \CTN_4$ if and only if $0 \le q \le q_4^*$, where $q_4^* \approx 0.6823278038$ is the unique real root of $q^3 + q - 1 = 0$, attained sharply at $V_3$ and $V_3^T$ with $q_4^* \in (6823278/10^{7}, 6823279/10^{7})$.
+  \item[(c)] \textbf{Universal All-Dimension Jacobi-Theta Sufficiency.} Let $q_{\mathrm{dom}} \approx 0.4559331317$ be the unique solution in $(0,1)$ of
+  \[
+    \theta_3(0, q_{\mathrm{dom}}) := 1 + 2\sum_{m=1}^{\infty} q_{\mathrm{dom}}^{m^2} = 2,
+  \]
+  which satisfies $q_{\mathrm{dom}} \in (455933/10^{6}, 455934/10^{6})$. Then $G_n(q) \in \CTN_n$ for \emph{every} $n \ge 1$ and every $0 \le q \le q_{\mathrm{dom}}$. Consequently, the asymptotic threshold $q_\infty^* := \inf_{n \ge 1} q_n^*$ satisfies $q_{\mathrm{dom}} \le q_\infty^* \le q_4^*$.
+\end{enumerate}
+\end{theorem}
+
+\section{Proof of Theorem~\ref{thm:main2}: All-Dimension Classification of \texorpdfstring{$(0,1)$-$\TN$}{(0,1)-TN} Matrices}
+
+We prove Theorem~\ref{thm:main2} first, since Theorem~\ref{thm:main1} uses the complete classification of $(0,1)$-$\TN_4$ matrices. We begin with a basic uncrossing inequality that will also be used in Theorem~\ref{thm:main4}.
+
+\begin{lemma}[Uncrossing Lemma]\label{lem:uncross}
+Let $A \in \TN_k$. For every permutation $\sigma \in S_k$,
+\[
+  \prod_{r=1}^{k} a_{r,\sigma(r)} \le \prod_{r=1}^{k} a_{r,r}.
+\]
+\end{lemma}
+
+\begin{proof}
+We proceed by induction on the inversion count $\operatorname{inv}(\sigma) := |\{(p,q) : 1 \le p < q \le k,\; \sigma(p) > \sigma(q)\}|$. The base case $\operatorname{inv}(\sigma) = 0$ is $\sigma = \mathrm{id}$. If $\operatorname{inv}(\sigma) > 0$, choose $p < q$ with $\sigma(p) > \sigma(q)$, and define $\tau \in S_k$ by swapping the values at $p$ and $q$, so $\tau(p) = \sigma(q) < \sigma(p) = \tau(q)$ and $\operatorname{inv}(\tau) < \operatorname{inv}(\sigma)$. Since $A \in \TN_k$, the $2 \times 2$ minor $\det A[\{p,q\}, \{\tau(p),\tau(q)\}] = a_{p,\tau(p)} a_{q,\tau(q)} - a_{p,\sigma(p)} a_{q,\sigma(q)} \ge 0$, whence $\prod_r a_{r,\sigma(r)} \le \prod_r a_{r,\tau(r)} \le \prod_r a_{r,r}$ by the induction hypothesis.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main2}]
+\textbf{Necessity.} Let $V \in \{0,1\}^{n \times n} \cap \TN_n$ with $\per(V) > 0$. There exists $\sigma \in S_n$ with $\prod_{i=1}^n V_{i,\sigma(i)} = 1$. By Lemma~\ref{lem:uncross}, $1 \le \prod_{i=1}^n V_{i,i}$, so $V_{ii} = 1$ for all $1 \le i \le n$. Now suppose $V_{ij} = 0$ with $i < j$. If $V_{i'j} = 1$ for some $i' < i$, then $\det V[\{i',i\}, \{i,j\}] = V_{i'i} \cdot 0 - 1 \cdot 1 = -1 < 0$, a contradiction; thus $V_{i'j} = 0$ for all $i' \le i$. Similarly, if $V_{ij'} = 1$ for some $j' > j$, then $\det V[\{i,j\}, \{j,j'\}] = 0 \cdot V_{jj'} - 1 \cdot 1 = -1 < 0$, a contradiction; thus $V_{ij'} = 0$ for all $j' \ge j$. Combining both shows $V_{i'j'} = 0$ whenever $i' \le i < j \le j'$. By transpose symmetry, $V_{ij} = 0$ with $i > j$ forces $V_{i'j'} = 0$ whenever $j' \le j < i \le i'$. Hence the $1$-entries of each row $i$ form an interval $[L_i, R_i]$ with $L_i \le i \le R_i$ and both $L_i$ and $R_i$ nondecreasing, proving (i). Since $\det(T_3) = -1 < 0$, condition (ii) is also necessary.
+
+\textbf{Sufficiency and $\{0,1\}$-total unimodularity.} Suppose $V \in \{0,1\}^{n \times n}$ satisfies (i) and (ii). We prove by induction on $k \ge 1$ that every $k \times k$ submatrix $S = V[I,J]$ has $\det(S) \in \{0,1\}$. Note that every submatrix $S = V[I,J]$ inherits the interval-row property with nondecreasing left and right endpoints (possibly empty intervals for zero rows) and avoids $T_3$.
+
+For $k = 1$ this is immediate. For $k = 2$, let $S = V[\{i_1,i_2\},\{j_1,j_2\}]$ with $i_1 < i_2$ and $j_1 < j_2$. If $S_{12} = S_{21} = 1$, then $L_{i_1} \le L_{i_2} \le j_1 < j_2 \le R_{i_1} \le R_{i_2}$, forcing $j_1 \in [L_{i_1}, R_{i_1}]$ and $j_2 \in [L_{i_2}, R_{i_2}]$, so $S_{11} = S_{22} = 1$ and $\det(S) = 0$. Otherwise $S_{12} S_{21} = 0$, so $\det(S) = S_{11} S_{22} \in \{0,1\}$.
+
+Now let $k \ge 3$ and assume the claim holds for order $k-1$. If $S$ has a zero row, a zero column, two identical rows, or two identical columns, then $\det(S) = 0$. Assume otherwise, so every row $p \in \{1,\dots,k\}$ of $S$ is a nonempty interval $[l_p, r_p] \subseteq \{1,\dots,k\}$ with $1 \le l_1 \le \dots \le l_k$ and $1 \le r_1 \le \dots \le r_k$. If $S_{pp} = 0$ for some $p$, then either $l_p > p$ (so $S[p..k, 1..p] = 0$, making $S$ block-upper-triangular with a singular diagonal block and hence $\det(S) = 0$) or $r_p < p$ (so $S[1..p, p..k] = 0$, again $\det(S) = 0$). Thus we may assume $S_{pp} = 1$ for all $p$, whence $l_1 = 1$. Consider three exhaustive cases:
+\begin{itemize}
+  \item If $l_2 \ge 2$, then $l_p \ge 2$ for all $p \ge 2$, so column $1$ of $S$ is $(1,0,\dots,0)^T$; expanding along column $1$ gives $\det(S) = \det S[2..k, 2..k] \in \{0,1\}$ by the induction hypothesis.
+  \item If $r_1 = 1$, then row $1$ of $S$ is $(1,0,\dots,0)$; expanding along row $1$ gives $\det(S) = \det S[2..k, 2..k] \in \{0,1\}$ by the induction hypothesis.
+  \item Otherwise $l_2 = 1$ and $r_1 \ge 2$. Since rows $1$ and $2$ are distinct, $2 \le r_1 < r_2$. Let $m := \max\{p \in \{1,\dots,k\} : l_p = 1\} \ge 2$. If $m = k$, then $l_p = 1 \le 2 \le r_1 \le r_p$ for all $p$, so columns $1$ and $2$ of $S$ are both all-ones and $\det(S) = 0$. If $m < k$, pick any $p > m$ (so $l_p \ge 2$ and $r_p \ge r_2 > r_1$). If $l_p \le r_1$, then $S[\{1,2,p\},\{1,r_1,r_2\}]$ has row $1$ equal to $(1,1,0)$, row $2$ equal to $(1,1,1)$, and row $p$ equal to $(0,1,1)$, which is $T_3$, contradicting (ii). Hence $l_p \ge r_1 + 1 \ge 3$ for every $p > m$. Therefore columns $1$ and $2$ of $S$ both have $1$ in rows $1,\dots,m$ and $0$ in rows $m+1,\dots,k$, so columns $1$ and $2$ are identical and $\det(S) = 0$.
+\end{itemize}
+In all cases $\det(S) \in \{0,1\}$, completing the induction.
+
+Finally, for arbitrary rectangular $V \in \{0,1\}^{m \times n} \cap \TN_{m,n}$ and any $k \times k$ submatrix $S = V[I,J]$, if $\per(S) = 0$ then $\det(S) = 0$; if $\per(S) > 0$, then $S \in \{0,1\}^{k \times k} \cap \TN_k$ satisfies (i) and (ii), so $\det(S) \in \{0,1\}$ by the square case already proved.
+\end{proof}
+
+\begin{remark}
+By Theorem~\ref{thm:main2}, enumerating main-diagonal Ferrers-band matrices avoiding $T_3$ yields exactly $24$ of $25$ staircase matrices at $n=3$, $160$ of $196$ at $n=4$, and $1096$ of $1764$ at $n=5$, all exhaustively certified in \texttt{verify\_zero\_float.py}.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main1}: Resolution of Conjecture 6.1}
+
+\subsection{Reduction from \texorpdfstring{$\min\{m,n\} \le 4$}{min(m,n) <= 4} to \texorpdfstring{$4 \times 4$}{4x4} Determinants}
+
+For $\min\{m,n\} \le 2$, every minor of $A \circ B$ of order $k \le 2$ is nonnegative: $a_{ij} b_{ij} \ge 0$ and
+\[
+  a_{i_1 j_1} b_{i_1 j_1} a_{i_2 j_2} b_{i_2 j_2} - a_{i_1 j_2} b_{i_1 j_2} a_{i_2 j_1} b_{i_2 j_1}
+  = b_{i_1 j_1} b_{i_2 j_2} \det A[I,J] + a_{i_1 j_2} a_{i_2 j_1} \det B[I,J] \ge 0.
+\]
+For $\min\{m,n\} = 3$, Crans, Fallat, and Johnson \cite{CFJ2001} showed that $A \in \CTN_{m,n}$ if and only if every $3 \times 3$ submatrix $A[I,J]$ satisfies $A[I,J] \circ W_3 \in \TN_3$ and $A[I,J] \circ W_3^T \in \TN_3$. For $\min\{m,n\} = 4$, $A \in \CTN_{m,n}$ holds if and only if every $4 \times 4$ submatrix of $A$ lies in $\CTN_4$, because every minor of $A \circ B$ has order at most $4$ and hence sits inside a $4 \times 4$ submatrix of $A \circ B$. Thus Theorem~\ref{thm:main1} reduces to proving the equivalence (a) $\Leftrightarrow$ (b) $\Leftrightarrow$ (c) $\Leftrightarrow$ (d) for $4 \times 4$ matrices, together with the cardinality lower bound $|\mathcal{T}| \ge 8$.
+
+The implications (a) $\Rightarrow$ (b) $\Rightarrow$ (c) $\Rightarrow$ (d) are immediate since $\mathcal{V}_8 \subset \{V_1,\dots,V_6, V_1^T,\dots,V_6^T\} \subset \{0,1\}^{4\times 4} \cap \TN_4 \subset \TN_4$. We prove (d) $\Rightarrow$ (a).
+
+\subsection{Bidiagonal Monomial Expansion and Exact Conic Decomposition}
+
+Assume $A \in \TN_4$ satisfies $A \circ U \in \TN_4$ for every $U \in \mathcal{V}_8$. We first verify that every $3 \times 3$ submatrix of $A$ belongs to $\CTN_3$. There are $\binom{4}{3}^2 \times 2 = 32$ tests of the form $\det(A[I,J] \circ W_3) \ge 0$ or $\det(A[I,J] \circ W_3^T) \ge 0$ for $3$-subsets $I,J \subset \{1,2,3,4\}$. Direct inspection (and Lean theorem \texttt{thm\_V8\_covers\_all\_32\_3x3\_tests}) confirms that every single one of these $32$ patterns appears as a $3 \times 3$ submatrix of at least one matrix $U \in \mathcal{V}_8$. Indeed:
+\begin{itemize}
+  \item $V_1$ covers $7$ of the $16$ $W_3$-tests; $V_3$ covers $2$ $W_3$-tests and $2$ $W_3^T$-tests;
+  \item $V_5$ covers $9$ $W_3$-tests, including the $4$ tests $((123),(134))$, $((123),(234))$, $((124),(134))$, and $((124),(234))$ not covered by any other matrix in $\mathcal{V}_8$;
+  \item $V_6$ covers $4$ $W_3^T$-tests, including $((123),(234),W_3^T)$ not covered by any other matrix in $\mathcal{V}_8$;
+  \item transposing covers the complementary $16$ tests symmetrically.
+\end{itemize}
+Hence every $3 \times 3$ minor of $A \circ B$ is nonnegative for every $B \in \TN_4$. It remains to prove $\det(A \circ B) \ge 0$ for every $B \in \TN_4$.
+
+By Whitney's density theorem \cite{Whitney1952}, $\TP_4$ is dense in $\TN_4$, so by continuity of $\det(A \circ B)$ it suffices to prove $\det(A \circ B) \ge 0$ for every $B \in \TP_4$. By the Loewner-Cryer-Gasca-Pena bidiagonal factorization theorem \cite{Loewner1955,Cryer1976,GP1996,FJ2011}, every $B \in \TP_4$ factors uniquely as
+\[
+  B = L(l_1,\dots,l_6)\, D(d_1,d_2,d_3,d_4)\, U(u_1,\dots,u_6), \qquad l_i, d_j, u_i > 0,
+\]
+where $E_i(t) := I_4 + t e_i e_{i-1}^T$, $D = \diag(d_1,d_2,d_3,d_4)$, and
+\begin{align*}
+  L(l) &= E_4(l_1) E_3(l_2) E_2(l_3) E_4(l_4) E_3(l_5) E_4(l_6), \\
+  U(u) &= E_4^T(u_1) E_3^T(u_2) E_4^T(u_3) E_2^T(u_4) E_3^T(u_5) E_4^T(u_6).
+\end{align*}
+Factoring $D$ to the left gives
+\[
+  B = L(l) D U(u) = D \big(D^{-1} L(l) D\big) U(u) = D \, L(\tilde{l}) U(u),
+\]
+where each conjugated elementary bidiagonal factor satisfies $D^{-1} E_i(t) D = E_i(t d_{i-1}/d_i)$ with strictly positive parameter $\tilde{l}_k > 0$. Since left multiplication by $D$ commutes with Hadamard multiplication on the outside,
+\[
+  \det\big(A \circ (D L(\tilde{l}) U(u))\big) = d_1 d_2 d_3 d_4 \det\big(A \circ B_4(\tilde{l}, u)\big),
+\]
+where $B_4(\tilde{l}, u) := L(\tilde{l}_1,\dots,\tilde{l}_6) U(u_1,\dots,u_6)$ with $\tilde{l}_i, u_i > 0$. Thus it suffices to prove $\det(A \circ B_4(l, u)) \ge 0$ for all $l_1,\dots,l_6, u_1,\dots,u_6 > 0$.
+
+Expanding $\det(A \circ B_4(l, u)) = \sum_{\sigma \in S_4} \operatorname{sgn}(\sigma) \left(\prod_{i=1}^4 a_{i,\sigma(i)}\right) \left(\prod_{i=1}^4 B_4(l,u)_{i,\sigma(i)}\right)$ as a polynomial in the $12$ variables $(l_1,\dots,l_6, u_1,\dots,u_6)$ produces exactly $170$ distinct monomials $m_\alpha(l,u)$:
+\[
+  \det\big(A \circ B_4(l, u)\big) = \sum_{\alpha=1}^{170} g_\alpha \, P_{v(\alpha)}(A) \, m_\alpha(l, u),
+\]
+where $g_\alpha \in \mathbb{Z}_{>0}$ is the greatest common divisor of the permutation multiplicities of monomial $\alpha$, $v(\alpha) \in \mathbb{Z}_{\ge 0}^{S_4}$ is the primitive (gcd-normalized) multiplicity vector, and
+\[
+  P_v(A) := \sum_{\sigma \in S_4} \operatorname{sgn}(\sigma)\, v_\sigma \prod_{i=1}^4 a_{i,\sigma(i)}.
+\]
+Grouping the $170$ monomials by their normalized vector $v(\alpha)$ yields exactly $42$ distinct normalized classes $v^{(0)}, \dots, v^{(41)}$ (ordered lexicographically in Appendix~\ref{app:certs}).
+
+By Theorem~\ref{thm:main2}, there are $160$ matrices in $\{0,1\}^{4\times 4} \cap \TN_4$ with $\per(V) > 0$. Their permutation-support vectors $\mathbf{1}_{\mathrm{supp}(V)} \in \{0,1\}^{S_4}$ collapse to exactly $22$ distinct basis vectors $B_{00}, \dots, B_{21}$ (listed in Table~\ref{tab:basis22} of Appendix~\ref{app:certs}), where $P_{B_j}(A) = \det(A \circ M_j)$ for a representative $M_j \in \{0,1\}^{4\times 4} \cap \TN_4$. Exact linear optimization and integer verification (Table~\ref{tab:decomps42} in Appendix~\ref{app:certs}, certified in both \texttt{verify\_zero\_float.py} and Lean theorem \texttt{thm\_all\_39\_conic\_decomps}) yield:
+\begin{enumerate}
+  \item Exactly $39$ of the $42$ normalized vectors satisfy
+  \[
+    v^{(r)} = \sum_{j \in S_r} c_{r,j}\, \mathbf{1}_{\mathrm{supp}(B_j)} \qquad \text{with } c_{r,j} \in \mathbb{Z}_{>0},\quad |S_r| \le 5,
+  \]
+  and therefore $P_{v^{(r)}}(A) = \sum_{j \in S_r} c_{r,j} \det(A \circ M_j)$.
+  \item The remaining $3$ normalized classes ($r \in \{23, 27, 38\}$, accounting for $4$ of the $170$ monomials) satisfy exact polynomial identities in $\mathbb{Z}[a_{11},\dots,a_{44}]$:
+  \begin{align}
+    P_{v^{(27)}}(A) &= E_1(A) := \det(A) + \det A[12,12]\det A[34,34] - \det A[12,34]\det A[34,12], \label{eq:E1} \\
+    P_{v^{(38)}}(A) &= E_2(A) := E_1(A) + a_{11}\det A[234,234] + a_{11} a_{22} \det A[34,34], \label{eq:E2} \\
+    P_{v^{(23)}}(A) &= E_3(A) := a_{11}\det A[234,234] + a_{44}\det A[123,123] + \det A[14,23]\det A[23,14]. \label{eq:E3}
+  \end{align}
+\end{enumerate}
+
+\subsection{Unconditional Nonnegativity of \texorpdfstring{$E_1, E_2, E_3$}{E1, E2, E3} and Reduction of the \texorpdfstring{$22$}{22} Basis Determinants}
+
+\begin{lemma}\label{lem:E123}
+For every $A \in \TN_4$, we have $E_1(A) \ge 0$, $E_2(A) \ge 0$, and $E_3(A) \ge 0$.
+\end{lemma}
+
+\begin{proof}
+Nonnegativity of $E_3(A)$ is immediate from \eqref{eq:E3} because every factor is a minor of $A \in \TN_4$. For $E_1(A)$, by Whitney's density theorem it suffices to verify $E_1(A) \ge 0$ for $A \in \TP_4$. Write the unique unit-triangular factorization $A = L D U$ with $L \in \TN_4$ unit lower-triangular, $D = \diag(d_1,d_2,d_3,d_4) > 0$, and $U \in \TN_4$ unit upper-triangular. Expanding $E_1(LDU)$ yields the exact algebraic identity (machine-checked over $\mathbb{Z}$ in Lean theorem \texttt{thm\_E1\_LDU\_identity}):
+\begin{align*}
+  E_1(LDU) = d_1 d_2 \Big(&2 d_3 d_4 + d_2 d_4 L_{32} U_{23} + d_1 d_4 L_{31} U_{13} \\
+  &+ d_2 d_3 \det L[34,23]\det U[23,34] + d_1 d_3 \det L[34,13]\det U[13,34]\Big),
+\end{align*}
+where $\det L[34,23] = L_{32}L_{43} - L_{42} \ge 0$, $\det U[23,34] = U_{23}U_{34} - U_{24} \ge 0$, $\det L[34,13] = L_{31}L_{43} - L_{41} \ge 0$, and $\det U[13,34] = U_{13}U_{34} - U_{14} \ge 0$ since $L_{33} = U_{33} = 1$ and $L, U \in \TN_4$. Every summand is nonnegative, so $E_1(A) \ge 0$. Nonnegativity of $E_2(A)$ then follows immediately from \eqref{eq:E2}.
+\end{proof}
+
+Next, inspect the $22$ basis determinants $\det(A \circ M_j)$ in Table~\ref{tab:basis22}:
+\begin{itemize}
+  \item Eleven classes ($B_{00}, B_{01}, B_{02}, B_{03}, B_{04}, B_{05}, B_{06}, B_{07}, B_{08}, B_{12}, B_{16}$) factor explicitly as products of $\le 3 \times 3$ minors of $A$, $A \circ W_3$, and $A \circ W_3^T$, all nonnegative by our $3 \times 3$ coverage above.
+  \item Class $B_{21}$ is $\det(A) \ge 0$, and classes $B_{09}, B_{10}, B_{13}, B_{14}$ are $\det(A \circ V_1^T), \det(A \circ V_3), \det(A \circ V_3^T), \det(A \circ V_1)$, all nonnegative by hypothesis (d).
+  \item The remaining six classes are $\det(A \circ V_2)$, $\det(A \circ V_4)$, $\det(A \circ V_5)$, and their transposes ($B_{11}, B_{15}, B_{17}, B_{18}, B_{19}, B_{20}$). By Laplace expansion along the single entry differing from $V_1$ or $V_2$ (certified in Lean as \texttt{thm\_V2\_reduction}, \texttt{thm\_V4\_reduction}, and \texttt{thm\_V5\_reduction}), every matrix $A$ satisfies the exact identities:
+  \begin{align}
+    \det(A \circ V_2) &= \det(A \circ V_1) + a_{24} \det\big(A[134,123] \circ W_3\big), \label{eq:V2red} \\
+    \det(A \circ V_4) &= \det(A \circ V_1) + a_{13} \det\big(A[234,124] \circ W_3\big), \label{eq:V4red} \\
+    \det(A \circ V_5) &= \det(A \circ V_2) + a_{13} \det A[234,124], \label{eq:V5red}
+  \end{align}
+  and analogously for $V_2^T, V_4^T, V_5^T$. Since every term on the right-hand sides is nonnegative under hypothesis (d), all $22$ basis determinants are nonnegative.
+\end{itemize}
+Consequently every one of the $170$ monomials in $\det(A \circ B_4(l,u))$ has a nonnegative coefficient, proving $\det(A \circ B_4(l,u)) \ge 0$ for all $l, u > 0$, hence $A \in \CTN_4$. This completes the proof of (d) $\Rightarrow$ (a).
+
+\subsection{Exact Minimum-Cardinality Lower Bound \texorpdfstring{$|\mathcal{T}| \ge 8$}{|T| >= 8}}
+
+To prove that no subset $\mathcal{T} \subseteq \{0,1\}^{4\times 4} \cap \TN_4$ of cardinality less than $8$ can characterize $\CTN_4$, define the four integer matrices in $\TN_4$:
+\begin{align*}
+  W_{V_1} &= \begin{pmatrix}15 & 9 & 3 & 0 \\ 9 & 25 & 18 & 3 \\ 0 & 20 & 46 & 24 \\ 0 & 2 & 47 & 37\end{pmatrix}, &
+  W_{V_3} &= \begin{pmatrix}1 & 1 & 1 & 0 \\ 1 & 2 & 2 & 0 \\ 0 & 1 & 2 & 1 \\ 0 & 1 & 2 & 2\end{pmatrix}, \\
+  W_{V_5} &= \begin{pmatrix}0 & 1 & 1 & 1 \\ 0 & 1 & 2 & 2 \\ 0 & 0 & 1 & 1 \\ 0 & 0 & 0 & 0\end{pmatrix}, &
+  W_{V_6} &= \begin{pmatrix}0 & 1 & 1 & 0 \\ 0 & 1 & 2 & 1 \\ 0 & 1 & 2 & 1 \\ 0 & 0 & 0 & 0\end{pmatrix}.
+\end{align*}
+Exact arithmetic verification (certified in \texttt{verify\_zero\_float.py} and in Lean via \texttt{thm\_witness\_V1}, \texttt{thm\_witness\_V3}, \texttt{thm\_witness\_V5}, and \texttt{thm\_witness\_V6}) establishes that $W_{V_1}, W_{V_3}, W_{V_5}, W_{V_6} \in \TN_4$ and that:
+\begin{itemize}
+  \item Among all $160$ matrices in $\{0,1\}^{4 \times 4} \cap \TN_4$ with $\per(V) > 0$, $W_{V_1}$ fails $W_{V_1} \circ V \in \TN_4$ on the \emph{unique} matrix $V = V_1$, with $\det(W_{V_1} \circ V_1) = -18084$ (and passes all $7$ other matrices in $\mathcal{V}_8$);
+  \item Among all $160$ such matrices, $W_{V_3}$ fails on the \emph{unique} matrix $V = V_3$, with $\det(W_{V_3} \circ V_3) = -2$ (and passes all $7$ other matrices in $\mathcal{V}_8$);
+  \item $W_{V_5}$ fails on the $4$-element family $\mathcal{F}_5 \subset \{0,1\}^{4\times 4} \cap \TN_4$ of matrices whose $(123,234)$ submatrix equals $W_3$ (whose entrywise maximum is $V_5$), with $\det((W_{V_5} \circ V_5)[123,234]) = -1$, while passing all $7$ other matrices in $\mathcal{V}_8$;
+  \item $W_{V_6}$ fails on the $4$-element family $\mathcal{F}_6 \subset \{0,1\}^{4\times 4} \cap \TN_4$ of matrices whose $(123,234)$ submatrix equals $W_3^T$ (whose entrywise maximum is $V_6$), with $\det((W_{V_6} \circ V_6)[123,234]) = -1$, while passing all $7$ other matrices in $\mathcal{V}_8$.
+\end{itemize}
+(Note that if $V \in \{0,1\}^{4\times 4} \cap \TN_4$ has $\per(V) = 0$, then every $4 \times 4$ determinant $\det(A \circ V) = 0$, while any failing $3 \times 3$ submatrix $V[I,J]$ with $\per(V[I,J]) > 0$ equals $W_3$ or $W_3^T$; for $W_{V_1}$ and $W_{V_3}$ every $3 \times 3$ submatrix lies in $\CTN_3$, so no matrix with $\per(V) = 0$ can fail on $W_{V_1}$ or $W_{V_3}$; for $W_{V_5}$ and $W_{V_6}$, every failing $(0,1)$-$\TN_4$ matrix $V$ has $V[123,234] = W_3$ or $W_3^T$ respectively, fixing $(V_{14}, V_{24}, V_{32}, V_{13}) = (0,1,1,1)$ for $\widetilde{\mathcal{F}}_5$ and $(1,1,0,1)$ for $\widetilde{\mathcal{F}}_6$, and their transposes fix $(V_{41}, V_{42}, V_{23}, V_{31}) = (0,1,1,1)$ for $\widetilde{\mathcal{F}}_5^T$ and $(1,1,0,1)$ for $\widetilde{\mathcal{F}}_6^T$.)
+Let $\widetilde{\mathcal{F}}_i := \{V \in \{0,1\}^{4\times 4} \cap \TN_4 : W_{V_i} \circ V \notin \TN_4\}$ for $i \in \{1,3,5,6\}$, and $\widetilde{\mathcal{F}}_i^T := \{V^T : V \in \widetilde{\mathcal{F}}_i\}$. We verify pairwise disjointness of the eight sets $\widetilde{\mathcal{F}}_1, \widetilde{\mathcal{F}}_1^T, \widetilde{\mathcal{F}}_3, \widetilde{\mathcal{F}}_3^T, \widetilde{\mathcal{F}}_5, \widetilde{\mathcal{F}}_5^T, \widetilde{\mathcal{F}}_6, \widetilde{\mathcal{F}}_6^T$:
+\begin{itemize}
+  \item $\widetilde{\mathcal{F}}_1 = \{V_1\}$, $\widetilde{\mathcal{F}}_1^T = \{V_1^T\}$, $\widetilde{\mathcal{F}}_3 = \{V_3\}$, $\widetilde{\mathcal{F}}_3^T = \{V_3^T\}$ are four distinct singletons, and none of $V_1, V_1^T, V_3, V_3^T$ belongs to $\widetilde{\mathcal{F}}_5 \cup \widetilde{\mathcal{F}}_5^T \cup \widetilde{\mathcal{F}}_6 \cup \widetilde{\mathcal{F}}_6^T$ because $W_{V_5}, W_{V_6}, W_{V_5}^T, W_{V_6}^T$ pass all four;
+  \item Every $V \in \widetilde{\mathcal{F}}_5$ has $V_{14} = 0$, whereas every $V \in \widetilde{\mathcal{F}}_6$ has $V_{14} = 1$, so $\widetilde{\mathcal{F}}_5 \cap \widetilde{\mathcal{F}}_6 = \emptyset$; similarly $\widetilde{\mathcal{F}}_5^T \cap \widetilde{\mathcal{F}}_6^T = \emptyset$;
+  \item If $V \in \widetilde{\mathcal{F}}_5 \cap \widetilde{\mathcal{F}}_5^T$, then $V[123,234] = W_3$ and $V[234,123] = W_3^T$. In particular $V_{12} = V_{21} = V_{22} = V_{23} = V_{24} = V_{42} = V_{43} = 1$ and $V_{14} = V_{41} = 0$. Since $V \in \TN_4$, the $2 \times 2$ minors $\det V[\{1,2\},\{1,2\}] = V_{11} - 1 \ge 0$ and $\det V[\{2,4\},\{3,4\}] = V_{44} - 1 \ge 0$ force $V_{11} = V_{44} = 1$, whence $V[\{1,2,4\},\{1,2,4\}] = T_3$, contradicting $V \in \TN_4$.
+  \item If $V \in \widetilde{\mathcal{F}}_5 \cap \widetilde{\mathcal{F}}_6^T$, then $V[123,234] = W_3$ gives $V_{23} = 1$, whereas $V[234,123] = W_3$ gives $V_{23} = 0$, a contradiction; symmetrically $\widetilde{\mathcal{F}}_6 \cap \widetilde{\mathcal{F}}_5^T = \emptyset$.
+  \item If $V \in \widetilde{\mathcal{F}}_6 \cap \widetilde{\mathcal{F}}_6^T$, then $V[123,234] = W_3^T$ gives $V_{32} = 0$, whereas $V[234,123] = W_3$ gives $V_{32} = 1$, a contradiction.
+\end{itemize}
+Thus all eight failing sets $\widetilde{\mathcal{F}}_i, \widetilde{\mathcal{F}}_i^T$ ($i \in \{1,3,5,6\}$) are pairwise disjoint in $\{0,1\}^{4\times 4} \cap \TN_4$. Any test set $\mathcal{T} \subseteq \{0,1\}^{4\times 4} \cap \TN_4$ characterizing $\CTN_4$ must intersect each of these eight disjoint sets, proving $|\mathcal{T}| \ge 8$. This completes the proof of Theorem~\ref{thm:main1}.
+
+\section{Proof of Theorem~\ref{thm:main3}: Spectral Parity Law and Rank-Two Core}
+
+\subsection{Proof of the Spectral Parity Law (Part (a))}
+
+Let $A \in \InTN_n$ have unique $LDU$ factorization $A = L D U$, where $L$ is unit lower-triangular $\TN_n$, $D = \diag(d_1,\dots,d_n) > 0$, and $U$ is unit upper-triangular $\TN_n$. Partition $L, D, U, A$ into three contiguous index blocks $I_1 = \{1,\dots,a\}$, $I_2 = \{a+1,\dots,b\}$, $I_3 = \{b+1,\dots,n\}$ (with $I_2 = \emptyset$ when $a = b$). Set $P_a := \diag(I_a, 0, 0)$ and $Q_b := \diag(0, 0, I_{n-b})$, so $A \circ B_{a,b}(s) = A - (1-s) P_a A Q_b$. Writing $P_a A Q_b = \begin{pmatrix} I_a \\ 0 \\ 0 \end{pmatrix} A_{13} \begin{pmatrix} 0 & 0 & I_{n-b} \end{pmatrix}$, Sylvester's determinant identity gives
+\[
+  \det\big(A \circ B_{a,b}(s)\big) = \det(A)\det\big(I_{n-b} - (1-s) X_0\big), \qquad X_0 := (A^{-1})_{31} A_{13}.
+\]
+Because $L$ is lower-triangular and $U$ is upper-triangular, we have $A_{13} = L_{11} D_1 U_{13}$ and $(A^{-1})_{31} = (U^{-1})_{33} D_3^{-1} (L^{-1})_{31}$, where $(U^{-1})_{33} = U_{33}^{-1}$. Conjugating $X_0$ by $U_{33}$ gives the exact similarity
+\[
+  X := U_{33} X_0 U_{33}^{-1} = D_3^{-1} F_1 D_1 F_2, \qquad F_1 := (L^{-1})_{31} L_{11}, \qquad F_2 := U_{13} U_{33}^{-1}.
+\]
+
+We now prove that $\widetilde{F}_2 := J_a F_2 S_{n-b} \in \TN_{a \times (n-b)}$ and $\widetilde{F}_1 := (-1)^{b-a-1} S_{n-b} F_1 J_a \in \TN_{(n-b)\times a}$ (both strictly $\TP$ when $A \in \TP_n$). By Whitney's density of $\TP_n$ in $\InTN_n$ (preserving the $LDU$ factorization continuously), it suffices to prove strict total positivity for $A \in \TP_n$, in which case $L$ and $U$ are strictly $\Delta$-totally positive (every minor of $U$ with row indices $\le$ column indices is strictly positive, and every minor of $L$ with row indices $\ge$ column indices is strictly positive \cite{FJ2011}).
+
+\textbf{Step 1: Total positivity of $\widetilde{F}_2 = J_a U_{13} U_{33}^{-1} S_{n-b}$.}
+Consider the $(a + n - b) \times (n - b)$ submatrix $W := \begin{pmatrix} U_{13} \\ U_{33} \end{pmatrix} = U[I_1 \cup I_3, I_3]$. Because every row index in $I_1$ is strictly smaller than every column index in $I_3$ and $U_{33}$ is upper-triangular, every $(n-b)\times(n-b)$ minor of $W$ has its $r$-th row index $\le$ its $r$-th column index, and is therefore strictly positive! Since $F_2 U_{33} = U_{13}$, Cramer's rule (Grassmann-Plucker / Sylvester identity) expresses every $k \times k$ minor of $F_2$ on row subset $P = \{p_1 < \dots < p_k\} \subseteq \{1,\dots,a\}$ and column subset $Q = \{q_1 < \dots < q_k\} \subseteq \{1,\dots,n-b\}$ as
+\[
+  \det F_2[P, Q] = (-1)^{\sum_{r=1}^k (q_r - r)} \frac{\det W[P \cup (I_3 \setminus Q'),\, I_3]}{\det U_{33}},
+\]
+where $Q' := \{b + q : q \in Q\} \subseteq I_3$: indeed, replacing rows $q_1,\dots,q_k$ of $U_{33}$ by rows $p_1,\dots,p_k$ of $U_{13}$ and moving $p_1$ to slot $1$ ($q_1-1$ swaps), $p_2$ to slot $2$ ($q_2-2$ swaps), and so on to $p_k$ in slot $k$ ($q_k-k$ swaps) restores strictly increasing row order $P \cup (I_3 \setminus Q')$ with sign $(-1)^{\sum_{r=1}^k (q_r - r)}$. Left multiplication by $J_a$ reverses $P$ and multiplies every $k \times k$ minor by $(-1)^{k(k-1)/2}$; right multiplication by $S_{n-b}$ multiplies by $(-1)^{\sum_{r=1}^k (q_r - 1)}$. Since
+\[
+  \sum_{r=1}^k (q_r - r) + \frac{k(k-1)}{2} + \sum_{r=1}^k (q_r - 1) = 2\sum_{r=1}^k q_r - 2k \equiv 0 \pmod{2},
+\]
+every $k \times k$ minor of $\widetilde{F}_2 = J_a F_2 S_{n-b}$ is strictly positive!
+
+\textbf{Step 2: Total positivity of $\widetilde{F}_1 = (-1)^{b-a-1} S_{n-b} (L^{-1})_{31} L_{11} J_a$.}
+Let $\widetilde{L} := S_n L^{-1} S_n$, which is unit lower-triangular and strictly $\Delta$-totally positive since $L$ is unit lower-triangular strictly $\Delta$-totally positive \cite[Theorem 1.5.1]{FJ2011}. Because $L$ is lower-triangular, $(L^{-1})_{11} = L_{11}^{-1}$, so $F_1 = (L^{-1})_{31} (L^{-1})_{11}^{-1}$. Extracting the $(3,1)$ and $(1,1)$ blocks of $L^{-1} = S_n \widetilde{L} S_n$ gives $(L^{-1})_{11} = S_a \widetilde{L}_{11} S_a$ and $(L^{-1})_{31} = (-1)^b S_{n-b} \widetilde{L}_{31} S_a$ (since block $I_3$ starts at index $b+1$). Thus
+\[
+  S_{n-b} F_1 J_a = (-1)^b \big(\widetilde{L}_{31} \widetilde{L}_{11}^{-1}\big) S_a J_a.
+\]
+Consider the $(a + n - b) \times a$ submatrix $Z := \begin{pmatrix} \widetilde{L}_{11} \\ \widetilde{L}_{31} \end{pmatrix} = \widetilde{L}[I_1 \cup I_3, I_1]$, every $a \times a$ minor of which is strictly positive. By Cramer's rule applied to $Y_L \widetilde{L}_{11} = \widetilde{L}_{31}$, for any $P = \{p_1 < \dots < p_k\} \subseteq \{1,\dots,n-b\}$ and $Q = \{q_1 < \dots < q_k\} \subseteq \{1,\dots,a\}$, replacing rows $q_1,\dots,q_k$ of $\widetilde{L}_{11}$ by rows $p_1,\dots,p_k$ of $\widetilde{L}_{31}$ and moving them to the bottom in increasing order takes $\sum_{r=1}^k (a - q_r + r - 1) = ka - \sum_{r=1}^k q_r + k(k-1)/2$ adjacent row swaps. Multiplying on the right by $S_a$ contributes $(-1)^{\sum_{r=1}^k (q_r - 1)}$ and by $J_a$ contributes $(-1)^{k(k-1)/2}$; multiplying the matrix by $(-1)^b$ contributes $(-1)^{kb}$. The total parity exponent is
+\[
+  kb + ka - \sum_{r=1}^k q_r + \frac{k(k-1)}{2} + \sum_{r=1}^k q_r - k + \frac{k(k-1)}{2}
+  \equiv k(a + b - 1) \equiv k(b - a - 1) \pmod{2}.
+\]
+Hence every $k \times k$ minor of $\widetilde{F}_1 = (-1)^{b-a-1} S_{n-b} F_1 J_a$ is strictly positive!
+
+\textbf{Step 3: Structure of $Y$ and real-spectrum law.}
+Multiplying the factors yields
+\[
+  Y := (-1)^{b-a-1} S_{n-b} X S_{n-b} = D_3^{-1} \widetilde{F}_1 (J_a D_1 J_a) \widetilde{F}_2 \in \TN_{n-b}
+\]
+by Cauchy-Binet. Since every matrix in $\TN_{n-b}$ has all eigenvalues real and nonnegative (by Gantmacher-Krein \cite{GK2002} and continuity from $\TP$), every nonzero eigenvalue of $X$ is real with sign $(-1)^{b-a-1}$.
+
+To establish the upper-left Ferrers support property of $Y$ for general $A \in \InTN_n$, recall from \cite[Chapter 2]{FJ2011} that every unit upper-triangular matrix $U \in \TN_n$ admits a nonnegative elementary bidiagonal factorization and is therefore the path matrix of a finite acyclic planar network $\Gamma_U$ with left sources $1,\dots,n$ and right sinks $1,\dots,n$, containing a continuous weight-$1$ horizontal backbone along every level $r \in \{1,\dots,n\}$ and diagonal edges directed strictly from smaller to larger level indices. By Cramer's rule and the Lindstrom-Gessel-Viennot lemma, $(\widetilde{F}_2)_{i,j} = \det U[\{a+1-i\} \cup (I_3 \setminus \{b+j\}),\, I_3] > 0$ holds if and only if $\Gamma_U$ admits a vertex-disjoint directed path family $\mathcal{P}$ from sources $\{a+1-i\} \cup (I_3 \setminus \{b+j\})$ to sinks $I_3$. By planarity and monotonicity of edge levels, $\mathcal{P}$ consists of a path $P_0$ from source $a+1-i$ to sink $b+1$, paths $P_m$ from source $b+m$ to sink $b+m+1$ for $1 \le m \le j-1$, and horizontal paths from source $b+m$ to sink $b+m$ for $j+1 \le m \le n-b$. Given any $1 \le i' \le i$ and $1 \le j' \le j$, we have $a+1-i \le a+1-i' < b+1$, so $P_0$ crosses horizontal level $a+1-i'$ at some vertex $v_0$ before meeting any level in $I_3$; replacing the prefix of $P_0$ up to $v_0$ by the weight-$1$ horizontal backbone from source $a+1-i'$ to $v_0$ yields a path $P_0'$ from $a+1-i'$ to $b+1$ vertex-disjoint from $P_1,\dots,P_{j'-1}$. Moreover, since edge levels are nondecreasing, the paths $P_0', P_1,\dots,P_{j'-1}$ terminate at sinks $\{b+1,\dots,b+j'\}$ and therefore never visit any vertex at level $\ge b+j'+1$. Pairing them with straight weight-$1$ horizontal backbone paths on levels $b+j'+1,\dots,n$ produces a vertex-disjoint family from $\{a+1-i'\} \cup (I_3 \setminus \{b+j'\})$ to $I_3$, proving $(\widetilde{F}_2)_{i',j'} > 0$. Applying the symmetric planar-network routing to the unit lower-triangular matrix $\widetilde{L} \in \TN_n$ (whose edges move strictly from larger to smaller level indices, so paths from $\{a+1-j'+1,\dots,a, b+i'\}$ to $\{a+1-j',\dots,a\}$ never visit levels $\le a - j'$) proves $(\widetilde{F}_1)_{i,j} > 0 \Rightarrow (\widetilde{F}_1)_{i',j'} > 0$ for all $1 \le i' \le i$ and $1 \le j' \le j$. Since $D_1, D_3 > 0$, their product $Y = D_3^{-1} \widetilde{F}_1 (J_a D_1 J_a) \widetilde{F}_2$ inherits the upper-left Ferrers support property: $Y_{ij} > 0 \Rightarrow Y_{i'j'} > 0$ for all $1 \le i' \le i$ and $1 \le j' \le j$. This proves Part (a).
+
+\subsection{Proof of the Parity Dichotomy (Part (b))}
+
+\textbf{Even $b - a$.} For $A \in \TP_n$, Part (a) shows that every eigenvalue $\lambda_r$ of $X$ is real and nonpositive, so
+\[
+  \det\big(A \circ B_{a,b}(s)\big) = \det(A) \prod_{r=1}^{n-b} \big(1 + (1-s)|\lambda_r|\big)
+\]
+has every coefficient of $(1-s)^m$ strictly positive. By Whitney's density of $\TP_n$ in $\TN_n$, every coefficient of $(1-s)^m$ remains nonnegative for all $A \in \TN_n$ (singular or invertible), yielding $\det(A \circ B_{a,b}(s)) \ge \det(A) \ge 0$ for all $s \in [0,1]$.
+
+\textbf{Odd $b - a$.} Let $A \in \InTN_n$ satisfy $A \circ V_{a,b} \in \TN_n$, and let $Y = S_{n-b} X S_{n-b} \in \TN_{n-b}$. Set $k := n - b$. For each $j \in \{1,\dots,k\}$, restrict $A = L D U$ to its leading $(b+j) \times (b+j)$ principal submatrix $A^{(j)} := A[1..(b+j), 1..(b+j)]$. Because $L$ and $U$ are triangular, the $LDU$ factorization of $A^{(j)}$ is $L[1..(b+j), 1..(b+j)] D[1..(b+j), 1..(b+j)] U[1..(b+j), 1..(b+j)]$, and its inverse triangular blocks are simply the leading $(b+j) \times (b+j)$ principal submatrices of $L^{-1}$ and $U^{-1}$. Consequently, the perturbation matrix $Y^{(j)}$ associated with $A^{(j)} \circ V_{a,b}^{(b+j)}$ is literally the leading $j \times j$ principal submatrix $Y[1..j, 1..j]$! Therefore $A \circ V_{a,b} \in \TN_n$ implies
+\begin{equation}\label{eq:lead_minors}
+  \det\big(I_j - Y[1..j, 1..j]\big) = \frac{\det\big((A \circ V_{a,b})[1..(b+j), 1..(b+j)]\big)}{\det A[1..(b+j), 1..(b+j)]} \ge 0 \qquad \forall\, j \in \{1,\dots,k\}.
+\end{equation}
+
+We now show that \eqref{eq:lead_minors} implies $\rho(Y) \le 1$. Let $r := \max\{m \in \{1,\dots,k\} : Y_{mm} > 0\}$ (if no such $m$ exists, the upper-left Ferrers support property implies $Y = 0$ and $\rho(Y) = 0 \le 1$). By the upper-left Ferrers property, $Y_{11} := Y[1..r, 1..r]$ has \emph{all entries strictly positive} ($Y_{11} > 0$), while $Y_{22} := Y[(r+1)..k, (r+1)..k] = 0$ (for if $Y_{pq} > 0$ with $p,q > r$, then $m := \min(p,q) > r$ would satisfy $Y_{mm} > 0$, contradicting maximality of $r$). Write $Y = \begin{pmatrix} Y_{11} & Y_{12} \\ Y_{21} & 0 \end{pmatrix}$. If both $Y_{21} \neq 0$ and $Y_{12} \neq 0$, pick $p > r, j \le r$ with $Y_{pj} > 0$ and $i \le r, q > r$ with $Y_{iq} > 0$; then $\det Y[\{i,p\},\{j,q\}] = Y_{ij} \cdot 0 - Y_{iq} Y_{pj} < 0$, contradicting $Y \in \TN_k$. Thus either $Y_{21} = 0$ or $Y_{12} = 0$, so $Y$ is block-triangular and $\rho(Y) = \rho(Y_{11})$.
+
+Suppose for contradiction that $\rho(Y_{11}) > 1$, and let $j_0 \in \{1,\dots,r\}$ be minimal such that $\rho(Y[1..j_0, 1..j_0]) > 1$. If $j_0 = 1$, then $\det(I_1 - Y[1,1]) = 1 - Y_{11} < 0$, contradicting \eqref{eq:lead_minors}. Thus $j_0 \ge 2$. Write $B := Y[1..(j_0-1), 1..(j_0-1)] > 0$ and
+\[
+  I_{j_0} - Y[1..j_0, 1..j_0] = \begin{pmatrix} I_{j_0-1} - B & -u \\ -v^T & 1 - d \end{pmatrix},
+\]
+where $u, v \in \mathbb{R}_{>0}^{j_0-1}$ are entrywise strictly positive, and set $\nu_1 := \rho(B) \le 1$.
+\begin{itemize}
+  \item If $\nu_1 = 1$: since $B > 0$ is entrywise strictly positive, by the Perron-Frobenius theorem its spectral radius $\nu_1 = 1$ is a simple eigenvalue strictly exceeding the modulus of all other eigenvalues $\nu_2,\dots,\nu_{j_0-1}$ of $B$, with strictly positive right and left eigenvectors $x, y > 0$. Hence $\det(I_{j_0-1} - B) = 0$ and $\adj(I_{j_0-1} - B) = c\, x y^T$ where $c = \big(\prod_{m=2}^{j_0-1}(1 - \nu_m)\big)/(y^T x) > 0$ (note that non-real eigenvalues of $B$, if any existed, would appear in conjugate pairs, and here all $\nu_m \in [0, 1)$). By Cauchy's bordered determinant expansion,
+  \[
+    \det\big(I_{j_0} - Y[1..j_0, 1..j_0]\big) = (1 - d)\det(I_{j_0-1} - B) - v^T \adj(I_{j_0-1} - B) u = -c (v^T x)(y^T u) < 0,
+  \]
+  contradicting \eqref{eq:lead_minors}.
+  \item If $\nu_1 < 1$: then $\det(I_{j_0-1} - B) > 0$, and for every $\lambda > \nu_1$ the resolvent $(\lambda I_{j_0-1} - B)^{-1} = \sum_{m=0}^{\infty} \lambda^{-(m+1)} B^m$ has entries strictly decreasing in $\lambda$ (since $B > 0$). Thus the Schur complement $\phi(\lambda) := \lambda - d - v^T (\lambda I_{j_0-1} - B)^{-1} u$ is strictly increasing on $(\nu_1, \infty)$. Because $\mu_1 := \rho(Y[1..j_0, 1..j_0]) > 1 > \nu_1$ is an eigenvalue of $Y[1..j_0, 1..j_0]$, we have $\phi(\mu_1) = 0$, hence $\phi(1) < \phi(\mu_1) = 0$, and therefore
+  \[
+    \det\big(I_{j_0} - Y[1..j_0, 1..j_0]\big) = \det(I_{j_0-1} - B)\,\phi(1) < 0,
+  \]
+  again contradicting \eqref{eq:lead_minors}.
+\end{itemize}
+Therefore $\rho(X) = \rho(Y) \le 1$. Since all eigenvalues $\lambda_m$ of $X$ lie in $[0,1]$, $\det(A \circ B_{a,b}(s)) = \det(A)\prod_{m=1}^k (1 - (1-s)\lambda_m)$ is nondecreasing on $s \in [0,1]$, yielding $0 \le \det(A \circ V_{a,b}) \le \det(A \circ B_{a,b}(s)) \le \det(A)$. This proves Part (b).
+
+\subsection{Proof of the All-Dimension Rank-Two Characterization (Part (c))}
+
+Let $A \in \TP_{m,n}$ satisfy $A \circ V_{a,b}^{\mathrm{NE}} \in \TN_{m,n}$ and $A \circ V_{a,b}^{\mathrm{SW}} \in \TN_{m,n}$ for all $1 \le a \le m-1$, $1 \le b \le n-1$. Let $B \in \TN_{m,n}$ have $\rank(B) \le 2$.
+
+\textbf{Step 1: Density of strictly positive rank-two $\TN$ matrices.}
+If $\rank(B) \le 1$, then $B = u v^T$ with $u, v \ge 0$, so $A \circ B = \diag(u) A \diag(v) \in \TN_{m,n}$ immediately. Assume $\rank(B) = 2$. In the $2$-dimensional column space $W = \operatorname{col}(B)$, the pointed cone $W \cap \mathbb{R}_{\ge 0}^m$ has two extreme rays generated by $u_1, u_2 \in \mathbb{R}_{\ge 0}^m$. Writing each column $B_{:,j} = \alpha_j u_1 + \beta_j u_2$ ($\alpha_j, \beta_j \ge 0$) and comparing $2 \times 2$ minors of linearly independent columns of $B \in \TN_{m,n}$ shows (after swapping $u_1, u_2$ if needed) that $U_B := [u_1, u_2] \in \TN_{m,2}$ and $V_B := \begin{pmatrix} \alpha_1 & \dots & \alpha_n \\ \beta_1 & \dots & \beta_n \end{pmatrix} \in \TN_{2,n}$ with $B = U_B V_B$. Multiplying on the left by $G_m(\varepsilon) \in \TP_m$ and on the right by $G_n(\varepsilon) \in \TP_n$ ($\varepsilon \in (0,1)$) yields $B^{(\varepsilon)} := (G_m(\varepsilon) U_B)(V_B G_n(\varepsilon)) \in \TN_{m,n}$ with strictly positive entries, $\rank(B^{(\varepsilon)}) = 2$, and $B^{(\varepsilon)} \to B$ as $\varepsilon \downarrow 0$. By continuity, it suffices to prove $A \circ B \in \TN_{m,n}$ for strictly positive rank-$2$ $B \in \TN_{m,n}$.
+
+\textbf{Step 2: Multilinear extreme-ray reduction.}
+For strictly positive $B = U_B V_B$ of rank $2$ with $U_B \in \TP_{m,2}$ and $V_B \in \TP_{2,n}$, factoring out $u_{1,i} > 0$ from row $i$ and $\alpha_j > 0$ from column $j$ (replacing $\alpha_n$ by $\alpha_n + \delta > 0$ if $\alpha_n = 0$ and letting $\delta \downarrow 0$) writes $B$ up to positive diagonal scaling as $B_{ij} = 1 + r_i c_j$ with $0 \le r_1 \le \dots \le r_m$ and $0 \le c_1 \le \dots \le c_n$. Fix any $k \times k$ submatrix $(I, J)$ ($1 \le k \le \min\{m,n\}$), and write $\tilde{A} := A[I, J] \in \TP_k$. Let $R := r_{i_k} \ge 0$ and $C := c_{j_k} \ge 0$. The function
+\[
+  f(x_1,\dots,x_k;\, y_1,\dots,y_k) := \det\big(\tilde{A} \circ (1 + x_p y_q)_{p,q=1}^k\big)
+\]
+is affine-linear in each coordinate $x_p$ separately (as $x_p$ enters only row $p$) and affine-linear in each $y_q$ separately (as $y_q$ enters only column $q$). On the compact order simplex $\Delta_R := \{0 \le x_1 \le \dots \le x_k \le R\}$, minimizing over each coordinate $x_p \in [x_{p-1}, x_{p+1}]$ pushes $x_p$ to an endpoint, reducing the number of distinct values until $x$ reaches a vertex $R \mathbf{1}_{>a'}$ ($0 \le a' \le k$). Fixing $x = R\mathbf{1}_{>a'}$ and repeating on $\Delta_C := \{0 \le y_1 \le \dots \le y_k \le C\}$ achieves the minimum at a vertex $y = C\mathbf{1}_{>b'}$ ($0 \le b' \le k$). Thus it suffices to show $\det(\tilde{A} \circ (J_k + t \mathbf{1}_{>a'}\mathbf{1}_{>b'}^T)) \ge 0$ for all $t = RC \ge 0$ and $1 \le a', b' \le k-1$ (the boundary cases $a' \in \{0,k\}$ or $b' \in \{0,k\}$ are rank-$1$).
+
+\textbf{Step 3: Exact diagonal reduction to Part (b).}
+Set $s := (1 + t)^{-1} \in (0, 1]$. Multiplying rows $(a'+1),\dots,k$ of $J_k + t\mathbf{1}_{>a'}\mathbf{1}_{>b'}^T$ by $s > 0$ yields $B_{a',b'}^{\mathrm{SW}}(s)$. There are three cases:
+\begin{itemize}
+  \item If $a' \ge b'$: taking transposes yields $(B_{a',b'}^{\mathrm{SW}}(s))^T = B_{b',a'}^{\mathrm{NE}}(s)$ with $1 \le b' \le a' < k$. Moreover, setting $\hat{a} := i_{a'}$ and $\hat{b} := j_{b'}$, the $(I, J)$ submatrix of $V_{\hat{a},\hat{b}}^{\mathrm{SW}}$ is precisely $V_{a',b'}^{\mathrm{SW}}$, so $\tilde{A}^T \circ V_{b',a'}^{\mathrm{NE}} = (\tilde{A} \circ V_{a',b'}^{\mathrm{SW}})^T \in \TN_k$. Applying Part (b) to $\tilde{A}^T \in \TP_k$ gives $\det(\tilde{A} \circ B_{a',b'}^{\mathrm{SW}}(s)) \ge 0$.
+  \item If $a' < b'$: observe the exact positive diagonal equivalence
+  \[
+    \diag(s\mathbf{1}_{\le a'}, \mathbf{1}_{>a'})\, B_{a',b'}^{\mathrm{SW}}(s)\, \diag(s^{-1}\mathbf{1}_{\le b'}, \mathbf{1}_{>b'}) = B_{a',b'}^{\mathrm{NE}}(s),
+  \]
+  which places the $s$-block strictly above the main diagonal ($1 \le a' < b' < k$). Setting $\hat{a} := i_{a'}$ and $\hat{b} := j_{b'}$, the $(I,J)$ submatrix of $V_{\hat{a},\hat{b}}^{\mathrm{NE}}$ is precisely $V_{a',b'}^{\mathrm{NE}}$, so $\tilde{A} \circ V_{a',b'}^{\mathrm{NE}} \in \TN_k$. Applying Part (b) to $\tilde{A} \in \TP_k$ yields $\det(\tilde{A} \circ B_{a',b'}^{\mathrm{NE}}(s)) \ge 0$, and hence $\det(\tilde{A} \circ B_{a',b'}^{\mathrm{SW}}(s)) = s^{b'-a'} \det(\tilde{A} \circ B_{a',b'}^{\mathrm{NE}}(s)) \ge 0$.
+\end{itemize}
+Therefore every minor of $A \circ B$ is nonnegative, proving Theorem~\ref{thm:main3}(c).
+
+\begin{remark}[Singular boundary matrices for $m,n \ge 5$]
+Theorem~\ref{thm:main3}(b) extends immediately to singular $A \in \TN_n$ whenever $\det A[1..(n-1), 1..(n-1)] > 0$, $\det A[2..n, 2..n] > 0$, or $\det A[2..(n-1), 2..(n-1)] > 0$, because adding $\varepsilon E_{11} + \varepsilon E_{nn}$ ($\varepsilon > 0$) preserves total nonnegativity of both $A$ and $A \circ V_{a,b}$ while making $A_\varepsilon \in \InTN_n$, after which $\varepsilon \downarrow 0$ gives the conclusion. Extending Theorem~\ref{thm:main3}(c) to arbitrary singular boundary matrices in $\TN_{m,n}$ ($m,n \ge 5$) reduces to whether $\det(A) = 0$ and $A \circ V_{a,b} \in \TN_n$ ($b-a$ odd) always implies $\det(A \circ B_{a,b}(s)) \ge 0$ on $[0,1]$; extensive numerical experiments ($> 29{,}000$ singular $\TN_5$ trials) found zero violations, and we leave a general singular proof for $m,n \ge 5$ as an open problem.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main4}: Gaussian Kernels in \texorpdfstring{$\CTN_n$}{CTN\_n}}
+
+\subsection{Exact Thresholds for \texorpdfstring{$n = 3$}{n = 3} and \texorpdfstring{$n = 4$}{n = 4} (Parts (a) and (b))}
+
+For $n = 3$, $G_3(q)$ is symmetric, so by the $3 \times 3$ criterion $G_3(q) \in \CTN_3 \Leftrightarrow G_3(q) \circ W_3 \in \TN_3$. Every $1 \times 1$ and $2 \times 2$ minor of $G_3(q) \circ W_3$ is nonnegative for $q \in [0,1]$, while direct expansion (Lean theorem \texttt{thm\_G3\_W3\_poly}) gives
+\[
+  \det\big(G_3(q) \circ W_3\big) = (1 - q^2)(1 - q^2 - q^4).
+\]
+On $[0,1]$, $1 - q^2 - q^4$ is strictly decreasing from $1$ to $-1$ with unique root $q_3^* = \sqrt{(\sqrt{5}-1)/2} \approx 0.7861513778$, proving Part (a).
+
+For $n = 4$, $G_4(q)$ is symmetric, so by Theorem~\ref{thm:main1}, $G_4(q) \in \CTN_4$ if and only if $G_4(q) \circ U \in \TN_4$ for $U \in \{V_1, V_3, V_5, V_6\}$ (indeed, we compute all six $V_1,\dots,V_6$ explicitly). Direct polynomial factorization (certified in Lean theorems \texttt{thm\_G4\_V1\_poly} through \texttt{thm\_G4\_V6\_poly}) yields:
+\begin{align*}
+  \det\big(G_4(q) \circ V_1\big) &= (1 - q^2)(1 - 2q^2 - q^4 + q^6 + q^8 + q^{10}), \\
+  \det\big(G_4(q) \circ V_2\big) = \det\big(G_4(q) \circ V_4\big) &= (1 - q^2)^3 (1 + q^2) (1 - q^2 - q^4 - q^6), \\
+  \det\big(G_4(q) \circ V_3\big) &= (1 - q^2)^2 (1 - q - q^3)(1 + q + q^3), \\
+  \det\big(G_4(q) \circ V_5\big) &= (1 - q^2)^3 (1 + q^2) (1 - q^2 - q^4 + q^8 + q^{10}), \\
+  \det\big(G_4(q) \circ V_6\big) &= (1 - q^2)^2.
+\end{align*}
+On $[0,1)$, the cubic $1 - q - q^3$ is strictly decreasing from $1$ to $-1$ with unique real root $q_4^* \in (6823278/10^{7}, 6823279/10^{7})$ ($q_4^* \approx 0.6823278038$, Lean theorem \texttt{thm\_q4\_root\_enclosure}). We verify that all other factors and all $3 \times 3$ minors stay strictly positive on $[0, q_4^*]$:
+\begin{itemize}
+  \item For $V_1$: write $p_1(t) := 1 - 2t - t^2 + t^3 + t^4 + t^5$ ($t = q^2$). On $t \in [0, (q_4^*)^2] \subset [0, 0.466]$, $p_1'(t) = -2 - 2t + 3t^2 + 4t^3 + 5t^4 < 0$ (since $3t^2+4t^3+5t^4 < 3(0.22)+4(0.11)+5(0.05) = 1.35 < 2$), so $p_1$ is strictly decreasing on $[0, (q_4^*)^2]$, and its unique root in $(0,1)$ is $q_{V_1} \approx 0.6922460707 > q_4^*$.
+  \item For $V_2$ and $V_4$: $1 - q^2 - q^4 - q^6$ is strictly decreasing with root $q_{V_2} \approx 0.7373527058 > q_4^*$.
+  \item For $V_5$: on $t = q^2 \in [0, (q_4^*)^2] \subset [0, 0.466]$, we have $1 - t - t^2 + t^4 + t^5 > 1 - 0.466 - 0.466^2 = 0.316844 > 0$ (in fact $1 - t - t^2 + t^4 + t^5 > 0$ for all $t \in [0, 1)$).
+  \item For all $3 \times 3$ minors of $G_4(q) \circ U$ ($U \in \mathcal{V}_8$): every non-trivial $3 \times 3$ submatrix is either a submatrix of $G_4(q) \in \TP_4$ (strictly positive for $q \in (0,1)$) or a submatrix $G_4(q)[I,J]$ masked by $W_3$ or $W_3^T$. For any $I = \{i_1 < i_2 < i_3\}$ and $J = \{j_1 < j_2 < j_3\}$, writing $a = i_2 - i_1 \ge 1$, $b = i_3 - i_2 \ge 1$, $c = j_2 - j_1 \ge 1$, $d = j_3 - j_2 \ge 1$, expanding the four nonzero permutations of $W_3$ gives the exact identity
+  \[
+    \det\big(G_4(q)[I,J] \circ W_3\big)
+    = q^{\sum_{r=1}^3 (i_r - j_r)^2}\big(1 - q^{2ac} - q^{2bd} + q^{2(ac + bc + bd)}\big).
+  \]
+  On $q \in [0, q_4^*]$, we have $q^2 < 0.466 < 1/2$, so $1 - q^{2ac} - q^{2bd} + q^{2(ac + bc + bd)} > 1 - 2q^2 > 0.068 > 0$ (and identically for $W_3^T$ by symmetry).
+\end{itemize}
+Hence $G_4(q) \in \CTN_4 \Leftrightarrow 0 \le q \le q_4^*$, proving Part (b).
+
+\subsection{Universal All-Dimension Jacobi-Theta Sufficiency (Part (c))}
+
+\begin{lemma}[Gallai Potential Scaling of $\TP_k$]\label{lem:gallai}
+For every $A \in \TP_k$, there exist positive diagonal matrices $D_L, D_R > 0$ such that $\widetilde{A} := D_L A D_R$ satisfies $\widetilde{A}_{rr} = 1$ for all $r \in \{1,\dots,k\}$ and $0 < \widetilde{A}_{rs} \le 1$ for all $r, s \in \{1,\dots,k\}$.
+\end{lemma}
+
+\begin{proof}
+Consider the complete directed graph on $\{1,\dots,k\}$ with edge weights $w(r,s) := \log(a_{rr}/a_{rs})$. For any directed cycle $(r_1 \to r_2 \to \dots \to r_m \to r_1)$ of distinct vertices, extending the cycle by fixed points to a permutation $\sigma \in S_k$ and applying Lemma~\ref{lem:uncross} gives $\prod_{t=1}^m a_{r_t, r_{t+1}} \le \prod_{t=1}^m a_{r_t, r_t}$ (with $r_{m+1} := r_1$), so every directed cycle has nonnegative total weight $\sum_{t=1}^m w(r_t, r_{t+1}) \ge 0$. By the shortest-path potential theorem (Bellman-Ford / Gallai), there exist real potentials $y_1,\dots,y_k \in \mathbb{R}$ satisfying $y_r - y_s \le w(r,s)$ for all $r, s$. Setting $x_r := e^{y_r} > 0$, $D_L := \diag(x_1/a_{11},\dots,x_k/a_{kk})$, and $D_R := \diag(x_1^{-1},\dots,x_k^{-1})$ yields $\widetilde{A}_{rr} = 1$ and $\widetilde{A}_{rs} = (x_r/x_s)(a_{rs}/a_{rr}) = \exp(y_r - y_s - w(r,s)) \le 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main4}(c)]
+Let $n \ge 1$ and $0 \le q \le q_{\mathrm{dom}}$ (for $q = 0$, $G_n(0) = I_n \in \CTN_n$ trivially; assume $0 < q \le q_{\mathrm{dom}}$). By Whitney's density theorem, it suffices to prove $A \circ G_n(q) \in \TP_n$ for every $A \in \TP_n$. Fix any $k \in \{1,\dots,n\}$ and any $k$-subsets $I = \{i_1 < \dots < i_k\}$ and $J = \{j_1 < \dots < j_k\}$ of $\{1,\dots,n\}$.
+
+Apply Lemma~\ref{lem:gallai} to $A[I,J] \in \TP_k$ to obtain positive diagonal matrices $D_L^{(1)}, D_R^{(1)} > 0$ such that $\widetilde{A} := D_L^{(1)} A[I,J] D_R^{(1)}$ satisfies $\widetilde{A}_{rr} = 1$ and $0 < \widetilde{A}_{rs} \le 1$ for all $r,s$. Next, define explicit real potentials for $G_n(q)[I,J]$:
+\[
+  w_r := j_r^2 - \sum_{t=1}^{r-1} (i_t + i_{t+1})(j_{t+1} - j_t) \qquad (1 \le r \le k),
+\]
+and set $D_L^{(2)} := \diag\big(q^{w_r - (i_r - j_r)^2}\big)_{r=1}^k$, $D_R^{(2)} := \diag\big(q^{-w_s}\big)_{s=1}^k$. Then the scaled Gaussian submatrix $\widetilde{G} := D_L^{(2)} G_n(q)[I,J] D_R^{(2)}$ has entries $\widetilde{G}_{rs} = q^{E(r,s)}$ with $E(r,s) := (i_r - j_s)^2 - (i_r - j_r)^2 + w_r - w_s$. Clearly $E(r,r) = 0$. For $r < s$, telescoping gives
+\begin{align*}
+  E(r,s) &= (j_s^2 - j_r^2) - 2 i_r (j_s - j_r) + (j_r^2 - j_s^2) + \sum_{t=r}^{s-1} (i_t + i_{t+1})(j_{t+1} - j_t) \\
+         &= \sum_{t=r}^{s-1} \big((i_t - i_r) + (i_{t+1} - i_r)\big)(j_{t+1} - j_t)
+         \ge \sum_{t=r}^{s-1} \big((t - r) + (t + 1 - r)\big) \cdot 1 = (s - r)^2,
+\end{align*}
+since $i_{t+1} - i_t \ge 1$ and $j_{t+1} - j_t \ge 1$. Symmetrically, for $r > s$,
+\[
+  E(r,s) = \sum_{t=s}^{r-1} \big((i_r - i_t) + (i_r - i_{t+1})\big)(j_{t+1} - j_t)
+         \ge \sum_{t=s}^{r-1} \big((r - t) + (r - t - 1)\big) \cdot 1 = (r - s)^2.
+\]
+Hence $0 < \widetilde{G}_{rs} \le q^{(r-s)^2}$ for all $r \neq s$ and $\widetilde{G}_{rr} = 1$.
+
+Now form $\widetilde{M} := \widetilde{A} \circ \widetilde{G} = (D_L^{(1)} D_L^{(2)}) \big(A[I,J] \circ G_n(q)[I,J]\big) (D_R^{(1)} D_R^{(2)})$. Every diagonal entry is $\widetilde{M}_{rr} = 1$, and for every row $r \in \{1,\dots,k\}$,
+\[
+  \sum_{s \neq r} |\widetilde{M}_{rs}| \le \sum_{s \neq r} q^{(r-s)^2} < 2 \sum_{m=1}^{\infty} q^{m^2} \le 2 \sum_{m=1}^{\infty} q_{\mathrm{dom}}^{m^2} = 1,
+\]
+where the strict inequality holds because the finite sum over $s \neq r$ omits all $m \ge k$. Thus $\widetilde{M}$ is strictly diagonally dominant with positive diagonal entries. By Gershgorin's circle theorem, every eigenvalue of $\widetilde{M}$ has strictly positive real part; since $\widetilde{M}$ is real, non-real eigenvalues occur in conjugate pairs with positive product, so $\det(\widetilde{M}) > 0$ and hence $\det(A[I,J] \circ G_n(q)[I,J]) > 0$. Therefore $G_n(q) \in \CTN_n$ for all $n \ge 1$.
+
+Finally, to certify $q_{\mathrm{dom}} \in (455933/10^{6}, 455934/10^{6})$, observe that for $q \in (0,1)$ and $M = 5$, $(M+t)^2 \ge M^2 + t(2M+1) = 25 + 11t$ for all $t \ge 0$, giving the geometric tail bound
+\[
+  \sum_{m=5}^{\infty} q^{m^2} \le \frac{q^{25}}{1 - q^{11}}.
+\]
+Exact integer arithmetic (Lean theorems \texttt{thm\_qdom\_lower\_bound} and \texttt{thm\_qdom\_upper\_bound}) certifies $2\big(\sum_{m=1}^4 q^{m^2} + q^{25}/(1-q^{11})\big) < 1$ at $q = 455933/10^{6}$ and $2\sum_{m=1}^4 q^{m^2} > 1$ at $q = 455934/10^{6}$. Since $G_4(q)$ is a contiguous submatrix of $G_n(q)$ for every $n \ge 4$, we have $q_{\mathrm{dom}} \le q_\infty^* \le q_4^*$.
+\end{proof}
+
+\section{Machine Verification and Reproducibility}
+
+All code, certificates, and formal proofs are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/hadamard-core-tn} with continuous integration running four independent verification layers:
+\begin{enumerate}
+  \item \textbf{Pure-Init Lean 4.36.0} (\texttt{HadamardCoreTN.lean} and \texttt{AuditAxioms.lean} in \texttt{lean/}): compiled with warnings treated as errors (\texttt{-DwarningAsError=true}), zero Mathlib, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}. All $25$ audited declarations depend strictly on standard kernel axioms within $\{\texttt{propext}, \texttt{Quot.sound}\}$ (with zero \texttt{Classical.choice}). Table~\ref{tab:lean_map} records the exact correspondence between paper claims and Lean declarations.
+  \item \textbf{Zero-float exact arithmetic} (\texttt{verify\_zero\_float.py} in \texttt{verify/}): enforces an internal AST self-check reporting \texttt{AST\_AUDIT=(0,0,0)} (zero float literals, zero floating-point or numerical library imports, zero \texttt{float()} calls) and independently recomputes from scratch all $170$ monomials of $\det(A \circ B_4(l,u))$, all $42$ normalized classes, all $39$ positive-integer conic decompositions, $E_1, E_2, E_3$, all $160$ matrices in $\{0,1\}^{4\times 4} \cap \TN_4$, exhaustive $T_3$-avoidance for $n \in \{3,4,5\}$, exact $\mathbb{Q}$-factorizations for Theorem~\ref{thm:main3} at $(5,2,3)$, $(6,2,4)$, $(6,3,4)$, and exact rational enclosures for $q_3^*, q_4^*, q_{\mathrm{dom}}$.
+  \item \textbf{High-precision check} (\texttt{verify/hp\_check.py}): 50-digit \texttt{mpmath} audit of all algebraic thresholds and Theorem~\ref{thm:main3} spectral inequalities.
+  \item \textbf{Adversarial test suite} (\texttt{tests/test\_adversarial.py}): $19$ \texttt{pytest -W error} tests including negative controls dropping each matrix in $\mathcal{V}_8$, non-$\TN$ violation of $E_1$, $T_3$ violation, Gaussian thresholds above $q_3^*$ and $q_4^*$, and rank-$2$ odd-gap failure when $A \circ V_{2,3} \notin \TN_5$ despite $\det(A \circ V_{2,3}) > 0$.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.1cm}l@{}}
+\toprule
+Paper Result & Lean 4.36.0 Declaration(s) & Certified Scope \\
+\midrule
+Thm.~\ref{thm:main1}: \eqref{eq:V2red}, \eqref{eq:V4red}, \eqref{eq:V5red} & \texttt{thm\_V2\_reduction}, \texttt{thm\_V4\_reduction}, \texttt{thm\_V5\_reduction} & Universal $\mathbb{Z}$-identities \\
+Thm.~\ref{thm:main1}: Lemma~\ref{lem:E123} & \texttt{thm\_E1\_LDU\_identity}, \texttt{thm\_E1\_LDU\_nonneg}, \texttt{thm\_E2\_nonneg}, \texttt{thm\_E3\_nonneg} & Exact $LDU$ identity and positivity \\
+Thm.~\ref{thm:main1}: $39$ decomps & \texttt{thm\_all\_39\_conic\_decomps}, \texttt{thm\_all\_22\_basis\_zero\_one\_TN4} & Kernel-checked over $\mathbb{Z}_{>0}$ \\
+Thm.~\ref{thm:main1}: $3\times 3$ coverage & \texttt{thm\_V8\_covers\_all\_32\_3x3\_tests} & Complete $\mathcal{V}_8$ coverage \\
+Thm.~\ref{thm:main1}: $|\mathcal{T}| \ge 8$ & \texttt{thm\_witness\_V1}, \texttt{thm\_witness\_V3}, \texttt{thm\_witness\_V5}, \texttt{thm\_witness\_V6} & Exact integer witnesses \\
+Thm.~\ref{thm:main2}: $T_3$ minor & \texttt{thm\_T3\_det\_neg\_one} & $\det(T_3) = -1$ \\
+Thm.~\ref{thm:main4}: $G_3,G_4$ polys & \texttt{thm\_G3\_W3\_poly}, \texttt{thm\_G4\_V1\_poly}, \texttt{V2}, \texttt{V3}, \texttt{V5}, \texttt{V6} & Universal $\mathbb{Z}[q]$-identities \\
+Thm.~\ref{thm:main4}: enclosures & \texttt{thm\_q3\_root\_enclosure}, \texttt{thm\_q4\_root\_enclosure}, \texttt{thm\_qdom\_lower\_bound}, \texttt{thm\_qdom\_upper\_bound} & Exact $\mathbb{Q}$-interval bounds \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between paper results and pure-Init Lean 4.36.0 declarations (standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$). The continuous and all-dimension arguments (Whitney density, all-$n$ induction in Theorem~\ref{thm:main2}, all-$n$ spectral parity proof in Theorem~\ref{thm:main3}, and all-$n$ Gallai/Gershgorin proof in Theorem~\ref{thm:main4}(c)) are proved analytically in Sections 2 to 5.}
+\label{tab:lean_map}
+\end{table}
+
+\appendix
+\section{Complete Exact Certificates for Theorem~\ref{thm:main1}}\label{app:certs}
+
+To make Theorem~\ref{thm:main1} fully self-contained and hand-auditable, Table~\ref{tab:basis22} lists all $22$ distinct permutation-support classes $B_{00},\dots,B_{21}$ of $(0,1)$-$\TN_4$ matrices (each specified by its four row support intervals $[L_i, R_i]$ for $i=1,2,3,4$) together with its permanent and exact determinantal identification, and Table~\ref{tab:decomps42} lists all $42$ normalized monomial classes of $\det(A \circ B_4(l,u))$ with their monomial counts (summing to $170$) and exact positive-integer conic decompositions (or exceptional identities $E_1, E_2, E_3$).
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Class & Row intervals $[L_1,R_1],\dots,[L_4,R_4]$ & $\per$ & Exact formula for $\det(A \circ M_j)$ \\
+\midrule
+  $B_{00}$ & $[1,1], [1,2], [1,3], [1,4]$ & $1$ & $a_{11}a_{22}a_{33}a_{44}$ \\
+  $B_{01}$ & $[1,2], [1,2], [1,3], [1,4]$ & $2$ & $a_{33}a_{44}\det A[12,12]$ \\
+  $B_{02}$ & $[1,1], [1,3], [1,3], [1,4]$ & $2$ & $a_{11}a_{44}\det A[23,23]$ \\
+  $B_{03}$ & $[1,3], [1,3], [2,3], [2,4]$ & $4$ & $a_{44}\det(A[123,123]\circ W_3^T)$ \\
+  $B_{04}$ & $[1,2], [1,3], [1,3], [1,4]$ & $4$ & $a_{44}\det(A[123,123]\circ W_3)$ \\
+  $B_{05}$ & $[1,3], [1,3], [1,3], [1,4]$ & $6$ & $a_{44}\det A[123,123]$ \\
+  $B_{06}$ & $[1,1], [1,2], [1,4], [1,4]$ & $2$ & $a_{11}a_{22}\det A[34,34]$ \\
+  $B_{07}$ & $[1,2], [1,2], [1,4], [1,4]$ & $4$ & $\det(A\circ V_6)=\det A[12,12]\det A[34,34]$ \\
+  $B_{08}$ & $[1,1], [1,4], [1,4], [3,4]$ & $4$ & $a_{11}\det(A[234,234]\circ W_3^T)$ \\
+  $B_{09}$ & $[1,4], [1,4], [2,4], [3,4]$ & $8$ & $\det(A\circ V_1^T)$ \\
+  $B_{10}$ & $[1,2], [1,4], [1,4], [3,4]$ & $8$ & $\det(A\circ V_3)$ \\
+  $B_{11}$ & $[1,4], [1,4], [1,4], [3,4]$ & $12$ & $\det(A\circ V_4^T)$ \\
+  $B_{12}$ & $[1,1], [1,3], [1,4], [1,4]$ & $4$ & $a_{11}\det(A[234,234]\circ W_3)$ \\
+  $B_{13}$ & $[1,3], [1,3], [2,4], [2,4]$ & $8$ & $\det(A\circ V_3^T)$ \\
+  $B_{14}$ & $[1,2], [1,3], [1,4], [1,4]$ & $8$ & $\det(A\circ V_1)$ \\
+  $B_{15}$ & $[1,3], [1,3], [1,4], [1,4]$ & $12$ & $\det(A\circ V_4)$ \\
+  $B_{16}$ & $[1,1], [1,4], [1,4], [1,4]$ & $6$ & $a_{11}\det A[234,234]$ \\
+  $B_{17}$ & $[1,4], [1,4], [2,4], [2,4]$ & $12$ & $\det(A\circ V_2^T)$ \\
+  $B_{18}$ & $[1,4], [1,4], [1,4], [2,4]$ & $18$ & $\det(A\circ V_5^T)$ \\
+  $B_{19}$ & $[1,2], [1,4], [1,4], [1,4]$ & $12$ & $\det(A\circ V_2)$ \\
+  $B_{20}$ & $[1,3], [1,4], [1,4], [1,4]$ & $18$ & $\det(A\circ V_5)$ \\
+  $B_{21}$ & $[1,4], [1,4], [1,4], [1,4]$ & $24$ & $\det(A)$ \\
+\bottomrule
+\end{tabular}
+\caption{The $22$ distinct permutation-support classes $B_{00},\dots,B_{21}$ of $(0,1)$-$\TN_4$ matrices with $\per > 0$.}
+\label{tab:basis22}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\begin{tabular}{@{}ccl|ccl@{}}
+\toprule
+ID & Monoms & Exact decomposition & ID & Monoms & Exact decomposition \\
+\midrule
+  $00$ & $1$ & $B_{00}$ & $21$ & $1$ & $B_{21}$ \\
+  $01$ & $3$ & $B_{01}$ & $22$ & $5$ & $B_{02} + B_{05}$ \\
+  $02$ & $13$ & $B_{02}$ & $23$ & $1$ & $E_3(A)$ (Identity) \\
+  $03$ & $3$ & $B_{03}$ & $24$ & $9$ & $B_{06} + B_{16}$ \\
+  $04$ & $3$ & $B_{04}$ & $25$ & $4$ & $B_{07} + B_{17}$ \\
+  $05$ & $6$ & $B_{05}$ & $26$ & $4$ & $B_{07} + B_{19}$ \\
+  $06$ & $9$ & $B_{06}$ & $27$ & $2$ & $E_1(A)$ (Identity) \\
+  $07$ & $21$ & $B_{07}$ & $28$ & $2$ & $B_{08} + B_{11}$ \\
+  $08$ & $9$ & $B_{08}$ & $29$ & $2$ & $B_{12} + B_{15}$ \\
+  $09$ & $1$ & $B_{09}$ & $30$ & $1$ & $B_{16} + B_{18}$ \\
+  $10$ & $6$ & $B_{10}$ & $31$ & $1$ & $B_{16} + B_{20}$ \\
+  $11$ & $3$ & $B_{11}$ & $32$ & $1$ & $B_{17} + B_{21}$ \\
+  $12$ & $9$ & $B_{12}$ & $33$ & $1$ & $B_{19} + B_{21}$ \\
+  $13$ & $6$ & $B_{13}$ & $34$ & $1$ & $B_{10} + B_{16} + B_{18}$ \\
+  $14$ & $1$ & $B_{14}$ & $35$ & $1$ & $B_{13} + B_{16} + B_{20}$ \\
+  $15$ & $3$ & $B_{15}$ & $36$ & $1$ & $2B_{16} + B_{21}$ \\
+  $16$ & $25$ & $B_{16}$ & $37$ & $1$ & $B_{16} + 2B_{21}$ \\
+  $17$ & $2$ & $B_{17}$ & $38$ & $1$ & $E_2(A)$ (Identity) \\
+  $18$ & $1$ & $B_{18}$ & $39$ & $1$ & $2B_{16} + B_{17} + B_{21}$ \\
+  $19$ & $2$ & $B_{19}$ & $40$ & $1$ & $2B_{16} + B_{19} + B_{21}$ \\
+  $20$ & $1$ & $B_{20}$ & $41$ & $1$ & $B_{07} + 2B_{16} + B_{17} + B_{19} + B_{21}$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact positive-integer conic decompositions of all $39$ conic normalized classes and identification of the $3$ exceptional classes ($23, 27, 38$) accounting for all $170$ monomials of $\det(A \circ B_4(l,u))$.}
+\label{tab:decomps42}
+\end{table}
+
+\begin{thebibliography}{10}
+
+\bibitem{BGKP2020}
+A.~Belton, D.~Guillot, A.~Khare, and M.~Putinar,
+\emph{Totally positive kernels, Polya frequency functions, and their transforms},
+J. Anal. Math. 150 (2023), 83 to 158 (arXiv:2006.16213, 2020).
+
+\bibitem{BGKP2023}
+A.~Belton, D.~Guillot, A.~Khare, and M.~Putinar,
+\emph{Hirschman-Widder densities},
+Appl. Comput. Harmon. Anal. 60 (2022), 396 to 425 (arXiv:2101.02129, 2021).
+
+\bibitem{CFJ2001}
+A.~S. Crans, S.~M. Fallat, and C.~R. Johnson,
+\emph{The Hadamard core of the totally nonnegative matrices},
+Linear Algebra Appl. 328 (2001), 203 to 222.
+
+\bibitem{Cryer1976}
+C.~W. Cryer,
+\emph{Some properties of totally positive matrices},
+Linear Algebra Appl. 15 (1976), 1 to 25.
+
+\bibitem{Dwelle2007}
+K.~B. Dwelle,
+\emph{Some Results on Hadamard Closure and Variation Diminishing Properties of Totally Nonnegative Matrices},
+Ph.D. thesis, Purdue University, 2007.
+
+\bibitem{FJ2011}
+S.~M. Fallat and C.~R. Johnson,
+\emph{Totally Nonnegative Matrices},
+Princeton Series in Applied Mathematics, Princeton University Press, 2011.
+
+\bibitem{FJS2017}
+S.~M. Fallat, C.~R. Johnson, and A.~D. Sokal,
+\emph{Total positivity of sums, Hadamard products and Hadamard powers: Results and counterexamples},
+Linear Algebra Appl. 520 (2017), 242 to 259.
+
+\bibitem{FJS2021}
+S.~M. Fallat, C.~R. Johnson, and A.~D. Sokal,
+\emph{Corrigendum to ``Total positivity of sums, Hadamard products and Hadamard powers: Results and counterexamples''},
+Linear Algebra Appl. 620 (2021), 374 to 378.
+
+\bibitem{GK2002}
+F.~P. Gantmacher and M.~G. Krein,
+\emph{Oscillation Matrices and Kernels and Small Vibrations of Mechanical Systems},
+AMS Chelsea Publishing, Providence, RI, 2002 (orig. 1950).
+
+\bibitem{GP1996}
+M.~Gasca and J.~M. Pena,
+\emph{On factorizations of totally positive matrices},
+in \emph{Total Positivity and Its Applications}, Math. Appl. 359, Kluwer, 1996, pp. 109 to 130.
+
+\bibitem{Loewner1955}
+C.~Loewner,
+\emph{On totally positive matrices},
+Math. Z. 63 (1955), 338 to 340.
+
+\bibitem{Whitney1952}
+A.~M. Whitney,
+\emph{A reduction theorem for totally positive matrices},
+J. Analyse Math. 2 (1952), 88 to 92.
+
+\end{thebibliography}
+
+\end{document}
