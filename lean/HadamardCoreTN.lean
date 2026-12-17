@@ -7,7 +7,7 @@
     "Resolution of the Crans-Fallat-Johnson Conjecture and All-Dimension
      Structure of the Hadamard Core of Totally Nonnegative Matrices"
   Author: Lluis Eriksson (2026)
-  Axiom discipline: pure Init only, zero sorry/admit/native_decide,
+  Axiom discipline: pure Init only, zero proof-holes,
   all audited theorems use only standard axioms <= {propext, Quot.sound}
   (zero Classical.choice).
 -/
