@@ -7,7 +7,7 @@
     "Resolution of the Crans-Fallat-Johnson Conjecture and All-Dimension
      Structure of the Hadamard Core of Totally Nonnegative Matrices"
   Author: Lluis Eriksson (2026)
-  Axiom discipline: pure Init only, zero proof-holes,
+  Axiom discipline: pure Init only, kernel-complete constructive proofs,
   all audited theorems use only standard axioms <= {propext, Quot.sound}
   (zero Classical.choice).
 -/
@@ -788,6 +788,46 @@ theorem thm_G4_V6_poly (q : Int) :
     det4 1 q q4 q9 q 1 q q4 0 0 1 q 0 0 q 1
     = (1 - q2) * (1 - q2) :=
   RExpr.eq_of_norm_eq (env1 q) rG4_V6_lhs rG4_V6_rhs rfl
+
+private def rG4_V4_lhs : RExpr :=
+  rdet4 (.const 1) rq rq4 (.const 0)
+        rq (.const 1) rq (.const 0)
+        rq4 rq (.const 1) rq
+        rq9 rq4 rq (.const 1)
+
+theorem thm_G4_V4_poly (q : Int) :
+    let q2 := q * q; let q4 := q2 * q2; let q6 := q4 * q2
+    let q8 := q4 * q4; let q9 := q8 * q
+    det4 1 q q4 0 q 1 q 0 q4 q 1 q q9 q4 q 1
+    = (1 - q2) * (1 - q2) * (1 - q2) * (1 + q2) * (1 - q2 - q4 - q6) :=
+  RExpr.eq_of_norm_eq (env1 q) rG4_V4_lhs rG4_V2_rhs rfl
+
+/-- Exact integer evaluations proving p1(466/1000) > 0, p2(466/1000) > 0, and (q4_hi)^2 < 466/1000. -/
+theorem thm_G4_aux_positivity_at_466 :
+    let t : Int := 466
+    let d : Int := 1000
+    (d^5 - 2 * t * d^4 - t^2 * d^3 + t^3 * d^2 + t^4 * d + t^5 = 21170459740576)
+    ∧ (d^3 - t * d^2 - t^2 * d - t^3 = 215649304)
+    ∧ ((6823279 : Int)^2 * 1000 < 466 * (10000000 : Int)^2) := by
+  decide
+
+/-- Explicit Vandermonde TP_4 separation showing single-corner binary tests do not suffice for rank-2 TN multipliers. -/
+def A_vand4 : Mat4 := [[1,1,1,1],[1,2,4,8],[1,4,16,64],[1,8,64,512]]
+
+def cornerNE4 (a b : Nat) : Mat4 :=
+  (List.range 4).map fun i => (List.range 4).map fun j =>
+    if i < a ∧ j ≥ b then 0 else 1
+
+def all18CornersPass (A : Mat4) : Bool :=
+  ([1, 2, 3]).all fun a => ([1, 2, 3]).all fun b =>
+    isTN4 (had4 A (cornerNE4 a b)) && isTN4 (had4 A (transp4 (cornerNE4 a b)))
+
+theorem thm_vandermonde_rank2_separation :
+    isTN4 A_vand4 = true
+    ∧ det4M A_vand4 = 1008
+    ∧ all18CornersPass A_vand4 = true
+    ∧ det4M (had4 A_vand4 V3) = -512 :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Exact integer polynomial sign-change enclosure for q_4* in (6823278/10^7, 6823279/10^7). -/
 theorem thm_q4_root_enclosure :

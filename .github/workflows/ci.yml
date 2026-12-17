@@ -26,7 +26,9 @@ jobs:
 
       - name: Run 50-digit mpmath verification
         run: python verify/hp_check.py
-          python verify/check_tex_parity.py
+
+      - name: Run manuscript parity check
+        run: python verify/check_tex_parity.py
 
       - name: Run pytest adversarial suite (-W error)
         run: pytest -v -W error

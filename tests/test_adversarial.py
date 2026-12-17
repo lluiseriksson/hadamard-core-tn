@@ -121,3 +121,20 @@ def test_adversarial_rank2_odd_gap_without_01_hypothesis():
     s_bad = Fraction(999, 1000)
     B_bad = [[s_bad if (i < 2 and j >= 3) else Fraction(1) for j in range(n)] for i in range(n)]
     assert vzf.det_exact(vzf.hadamard(A, B_bad)) < 0
+
+
+def test_adversarial_single_corner_does_not_suffice_for_rank2():
+    """Negative control for Remark on single-corner vs full rank-two Hadamard core:
+    A = (2^{(i-1)(j-1)}) in TP_4 passes all 18 single-corner tests yet fails rank-2 V_3 and B=(1+x_i y_j)."""
+    A_vand = [[2 ** (i * j) for j in range(4)] for i in range(4)]
+    assert vzf.det_exact(A_vand) == 1008
+    for a0 in (1, 2, 3):
+        for b0 in (1, 2, 3):
+            Vne = [[0 if (i < a0 and j >= b0) else 1 for j in range(4)] for i in range(4)]
+            assert vzf.is_tn_exact(vzf.hadamard(A_vand, Vne))
+            assert vzf.is_tn_exact(vzf.hadamard(A_vand, vzf.transpose(Vne)))
+    assert vzf.det_exact(vzf.hadamard(A_vand, vzf.V3)) == -512
+    x_v, y_v = [0, 4, 4, 16], [0, 0, 1, 1]
+    B_pos = [[1 + x_v[i] * y_v[j] for j in range(4)] for i in range(4)]
+    assert vzf.is_tn_exact(B_pos)
+    assert vzf.det_exact(vzf.hadamard(A_vand, B_pos)) == -7248

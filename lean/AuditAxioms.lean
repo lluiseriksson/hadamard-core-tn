@@ -16,11 +16,14 @@ import HadamardCoreTN
 #print axioms HadamardCoreTN.thm_witness_V6
 #print axioms HadamardCoreTN.thm_T3_det_neg_one
 #print axioms HadamardCoreTN.thm_G3_W3_poly
-#print axioms HadamardCoreTN.thm_G4_V3_poly
 #print axioms HadamardCoreTN.thm_G4_V1_poly
 #print axioms HadamardCoreTN.thm_G4_V2_poly
+#print axioms HadamardCoreTN.thm_G4_V3_poly
+#print axioms HadamardCoreTN.thm_G4_V4_poly
 #print axioms HadamardCoreTN.thm_G4_V5_poly
 #print axioms HadamardCoreTN.thm_G4_V6_poly
+#print axioms HadamardCoreTN.thm_G4_aux_positivity_at_466
+#print axioms HadamardCoreTN.thm_vandermonde_rank2_separation
 #print axioms HadamardCoreTN.thm_q4_root_enclosure
 #print axioms HadamardCoreTN.thm_q3_root_enclosure
 #print axioms HadamardCoreTN.thm_qdom_lower_bound

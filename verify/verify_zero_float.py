@@ -289,9 +289,31 @@ def verify_theorem1():
         for r in range(24):
             assert sum(w * basis_pvs[j][r] for j, w in terms) == nv_list[r]
 
-    # 3d. Verify the 3 remaining normalized vectors match E1, E2, E3 EXACTLY in Z[a11..a44]
+    # 3d. Verify the 3 remaining normalized vectors match E1, E2, E3 EXACTLY in Z[a11..a44],
+    # plus exact linear cone-separation certificates and the 4 exceptional monomials!
     rem_idxs = sorted(set(range(42)) - conic_idxs)
     assert rem_idxs == [23, 27, 38], f"Unexpected remaining indices: {rem_idxs}"
+
+    # Linear separation: every basis support vector satisfies v[4231] <= v[3412] and v[3412] <= v[3421] + v[4312]
+    idx_4231 = perms4.index((3, 1, 2, 0))
+    idx_3412 = perms4.index((2, 3, 0, 1))
+    idx_3421 = perms4.index((2, 3, 1, 0))
+    idx_4312 = perms4.index((3, 2, 0, 1))
+    for pv in basis_pvs:
+        assert pv[idx_4231] <= pv[idx_3412]
+        assert pv[idx_3412] <= pv[idx_3421] + pv[idx_4312]
+    assert unique_nvs[27][idx_4231] > unique_nvs[27][idx_3412]
+    assert unique_nvs[38][idx_4231] > unique_nvs[38][idx_3412]
+    assert unique_nvs[23][idx_3412] > unique_nvs[23][idx_3421] + unique_nvs[23][idx_4312]
+
+    # Verify the exact 4 exceptional monomials in (l1..l6, u1..u6)
+    exc_monoms = {r: [m for m, _ in norm_vecs[unique_nvs[r]]] for r in rem_idxs}
+    assert exc_monoms[23] == [(0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0)]
+    assert sorted(exc_monoms[27]) == [
+        (1, 1, 2, 0, 0, 0, 0, 0, 0, 2, 1, 1),
+        (1, 1, 2, 0, 1, 0, 0, 1, 0, 2, 1, 1),
+    ]
+    assert exc_monoms[38] == [(1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1)]
 
     def poly_A_from_nv(nv):
         res = {}
@@ -354,39 +376,45 @@ def verify_theorem1():
             assert any(submatrix(M, r, c) == W3 for M in V8.values())
             assert any(submatrix(M, r, c) == W3T for M in V8.values())
 
-    # 3f. Verify all 4 irredundancy witnesses and global lower bound |T| >= 8 over all 160 0-1 TN_4!
-    tn4_all = generate_01_tn(4)
-    assert len(tn4_all) == 160
-    fail_sets = {}
+    # 3f. Verify all 4 irredundancy witnesses and global lower bound |T| >= 8 over ALL 65,536 binary 4x4 matrices!
+    tn4_pos_per = generate_01_tn(4)
+    assert len(tn4_pos_per) == 160
+    # Exhaustive unrestricted enumeration over all 2^16 = 65,536 binary 4x4 matrices!
+    tn4_all = []
+    for mask in range(65536):
+        M = [[(mask >> (4 * i + j)) & 1 for j in range(4)] for i in range(4)]
+        if is_tn_exact(M):
+            tn4_all.append(M)
+    assert len(tn4_all) == 2011, f"Expected 2011 binary TN_4 matrices, got {len(tn4_all)}"
+
+    fail_sets_pos = {}
+    fail_sets_all = {}
     for name, target in [("W_V1", "V1"), ("W_V3", "V3"), ("W_V5", "V5"), ("W_V6", "V6")]:
         W = WITNESSES[name]
         assert is_tn_exact(W)
-        # Check in V8: fails ONLY target!
         for k, M in V8.items():
             ok = is_tn_exact(hadamard(W, M))
             if k == target:
                 assert not ok, f"{name} should fail {target}"
             else:
                 assert ok, f"{name} should pass {k}"
-        # Collect failing set among all 160 0-1 TN_4 matrices (and transpose!)
-        fset = {tuple(tuple(row) for row in M) for M in tn4_all if not is_tn_exact(hadamard(W, M))}
-        fsetT = {tuple(tuple(row) for row in transpose(M)) for M in fset}
-        fail_sets[target] = fset
-        fail_sets[target + "T"] = fsetT
-    assert len(fail_sets["V1"]) == 1
-    assert len(fail_sets["V3"]) == 1
-    assert len(fail_sets["V5"]) == 4
-    assert len(fail_sets["V6"]) == 4
-    # Verify all 8 failing subsets are PAIRWISE DISJOINT -> proves |T| >= 8 unconditionally!
-    keys8 = list(fail_sets.keys())
+        fpos = {tuple(tuple(row) for row in M) for M in tn4_pos_per if not is_tn_exact(hadamard(W, M))}
+        fall = {tuple(tuple(row) for row in M) for M in tn4_all if not is_tn_exact(hadamard(W, M))}
+        fail_sets_pos[target] = fpos
+        fail_sets_pos[target + "T"] = {tuple(tuple(row) for row in transpose(M)) for M in fpos}
+        fail_sets_all[target] = fall
+        fail_sets_all[target + "T"] = {tuple(tuple(row) for row in transpose(M)) for M in fall}
+    assert [len(fail_sets_pos[k]) for k in ("V1", "V3", "V5", "V6")] == [1, 1, 4, 4]
+    assert [len(fail_sets_all[k]) for k in ("V1", "V3", "V5", "V6")] == [1, 1, 9, 9]
+    keys8 = list(fail_sets_all.keys())
     for i in range(len(keys8)):
         for j in range(i + 1, len(keys8)):
-            assert fail_sets[keys8[i]].isdisjoint(fail_sets[keys8[j]]), (
+            assert fail_sets_all[keys8[i]].isdisjoint(fail_sets_all[keys8[j]]), (
                 f"Overlap between {keys8[i]} and {keys8[j]}"
             )
     assert det_exact(hadamard(WITNESSES["W_V1"], V1)) == -18084
     assert det_exact(hadamard(WITNESSES["W_V3"], V3)) == -2
-    print("THEOREM_1_PASS: 170 monomials, 42 classes (39 Z-conic + E1/E2/E3), 22 basis, 8-matrix minimum-cardinality certified.")
+    print("THEOREM_1_PASS: 170 monomials, 42 classes (39 Z-conic + E1/E2/E3 with separation certs), 22 basis, 2011 binary TN_4, |T|>=8 certified.")
 
 
 # ==============================================================================
@@ -524,7 +552,24 @@ def verify_theorem3():
         ImX = [[(Fraction(1) if i == j else Fraction(0)) - (1 - s) * X[i][j] for j in range(nb)] for i in range(nb)]
         rhs = det_exact(A) * det_exact(ImX)
         assert lhs == rhs
-    print("THEOREM_3_PASS: Exact Q verification of sign-TP factors F1_tilde, F2_tilde and Sylvester LDU identity for (5,2,3), (6,2,4), (6,3,4).")
+    # Also verify exact Vandermonde TP_4 separation showing single-corner tests do not suffice for rank-2 multipliers
+    A_vand = [[2 ** (i * j) for j in range(4)] for i in range(4)]
+    for sz in range(1, 5):
+        for rs in combinations(range(4), sz):
+            for cs in combinations(range(4), sz):
+                assert det_exact(submatrix(A_vand, rs, cs)) > 0
+    assert det_exact(A_vand) == 1008
+    for a0 in (1, 2, 3):
+        for b0 in (1, 2, 3):
+            Vne = [[0 if (i < a0 and j >= b0) else 1 for j in range(4)] for i in range(4)]
+            assert is_tn_exact(hadamard(A_vand, Vne))
+            assert is_tn_exact(hadamard(A_vand, transpose(Vne)))
+    assert det_exact(hadamard(A_vand, V3)) == -512
+    x_v, y_v = [0, 4, 4, 16], [0, 0, 1, 1]
+    B_pos = [[1 + x_v[i] * y_v[j] for j in range(4)] for i in range(4)]
+    assert is_tn_exact(B_pos)
+    assert det_exact(hadamard(A_vand, B_pos)) == -7248
+    print("THEOREM_3_PASS: Exact Q verification of sign-TP factors, Sylvester LDU identity, and Vandermonde single-corner vs rank-2 separation.")
 
 
 # ==============================================================================
@@ -542,10 +587,14 @@ def verify_theorem4():
     assert det_exact(hadamard(G_mat_Q(3, q3_lo), W3)) > 0
     assert det_exact(hadamard(G_mat_Q(3, q3_hi), W3)) < 0
 
-    # 6b. Exact polynomial evaluations for q_4* in (6823278/10^7, 6823279/10^7)
+    # 6b. Exact polynomial evaluations for q_4_hat in (6823278/10^7, 6823279/10^7)
     q4_lo = Fraction(6823278, 10000000)
     q4_hi = Fraction(6823279, 10000000)
     assert q4_lo ** 3 + q4_lo - 1 < 0 < q4_hi ** 3 + q4_hi - 1
+    t_cap = Fraction(466, 1000)
+    assert q4_hi ** 2 < t_cap
+    assert 1 - 2 * t_cap - t_cap ** 2 + t_cap ** 3 + t_cap ** 4 + t_cap ** 5 == Fraction(21170459740576, 10 ** 15) > 0
+    assert 1 - t_cap - t_cap ** 2 - t_cap ** 3 == Fraction(215649304, 10 ** 9) > 0
     # Check ALL 8 minimal test matrices pass at q4_lo, and V3 fails at q4_hi!
     G4_lo = G_mat_Q(4, q4_lo)
     G4_hi = G_mat_Q(4, q4_hi)
